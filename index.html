@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Apartman Kasa">
-<meta name="app-version" content="1.87">
+<meta name="app-version" content="1.88">
 <title>Apartman Kasa</title>
 <style>
 :root{
@@ -133,6 +133,7 @@ tr:hover td{background:rgba(56,189,248,.08)}
 
 #printArea{display:none}
 @media print{
+  *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
   body{background:#fff!important;color:#0f172a!important;margin:0!important}
   header,#m,#modalRoot,#pdfFrame{display:none!important}
   #printArea{display:block!important;padding:14px;font-family:"Segoe UI",Arial,sans-serif;font-size:12px;color:#0f172a}
@@ -143,6 +144,9 @@ tr:hover td{background:rgba(56,189,248,.08)}
   #printArea .box{border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#f8fafc}
   #printArea .box small{display:block;color:#475569;font-weight:700;text-transform:uppercase;font-size:10px}
   #printArea .box b{font-size:14px;margin-top:3px;display:block}
+  #printArea .pgrid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 14px}
+  #printArea .pbox{border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#fff;break-inside:avoid}
+  #printArea .pbox h3{margin:0 0 6px;font-size:12px;color:#0f172a}
   #printArea table{width:100%;border-collapse:collapse;margin-bottom:10px}
   #printArea th,#printArea td{border:1px solid #cbd5e1;padding:5px 7px;text-align:right;color:#0f172a;background:#fff;position:static}
   #printArea th{background:#0f172a;color:#fff;font-size:11px}
@@ -511,18 +515,53 @@ function raporMetin(){
   return[`${bina().ad} - ${yil} RAPORU (v${APP_VERSION})`,`Kasa Bakiye (İşletme): ${tl(o.net)}`,`Demirbaş Net: ${tl(o.dnet)}`,`Sabit Masraf Kalan: ${tl(o.skal)}`,`Genel Nakit Kasa: ${tl(o.genel)}`,"",...nolar().map(d=>{const f=a=>top_((a||[]).filter(r=>r.daire_no==d));return`Daire ${d} | Aidat: ${tl(f(D.aidatlar))} | Fark: ${tl(bek-f(D.aidatlar))} | Sabit: ${tl(f(D.sabit_tahsilat))}`})].join("\n");
 }
 
+function svgCubuk(baslik,xVals,yVals,ad1,ad2,c1,c2){
+  const m=Math.max(1,...xVals,...yVals),w=680,h=170,padL=44,padB=24,plotW=w-padL-12,plotH=h-padB-28;
+  const barGroup=AY.map((ay,i)=>{
+    const gw=plotW/12,x0=padL+i*gw,h1=(xVals[i]/m)*plotH,h2=(yVals[i]/m)*plotH;
+    return `<rect x="${(x0+gw*0.14).toFixed(1)}" y="${(24+plotH-h1).toFixed(1)}" width="${(gw*0.30).toFixed(1)}" height="${h1.toFixed(1)}" fill="${c1}" rx="2"/>`
+      +`<rect x="${(x0+gw*0.50).toFixed(1)}" y="${(24+plotH-h2).toFixed(1)}" width="${(gw*0.30).toFixed(1)}" height="${h2.toFixed(1)}" fill="${c2}" rx="2"/>`
+      +`<text x="${(x0+gw*0.5).toFixed(1)}" y="${h-6}" text-anchor="middle" font-size="10" fill="#334155">${esc(ay.slice(0,3))}</text>`;
+  }).join("");
+  return `<div class="pbox"><h3>${esc(baslik)} <small style="color:${c1}">■ ${esc(ad1)}</small> <small style="color:${c2}">■ ${esc(ad2)}</small></h3>`
+    +`<svg viewBox="0 0 ${w} ${h}" width="100%" style="display:block;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px">`
+    +`<line x1="${padL}" y1="${24+plotH}" x2="${w-10}" y2="${24+plotH}" stroke="#64748b" stroke-width="1"/>`
+    +barGroup+`</svg></div>`;
+}
+
+function svgPasta(baslik,items){
+  const list=items.filter(x=>x[1]>0),total=list.reduce((s,x)=>s+x[1],0);
+  const cols=["#0284c7","#16a34a","#0d9488","#7e22ce","#ea580c","#dc2626"];
+  if(!total)return `<div class="pbox"><h3>${esc(baslik)}</h3><div style="color:#64748b">Veri yok</div></div>`;
+  let ang=-90;const r=56,cx=70,cy=70;
+  const paths=list.map(([k,v],i)=>{
+    const sweep=(v/total)*360,a0=ang*Math.PI/180,a1=(ang+sweep)*Math.PI/180;
+    const x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0),x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1);
+    const lg=sweep>180?1:0;
+    const d=sweep>=359.9
+      ?`M ${cx} ${cy-r} A ${r} ${r} 0 1 0 ${cx-0.01} ${cy-r} Z`
+      :`M ${cx} ${cy} L ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r} ${r} 0 ${lg} 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z`;
+    ang+=sweep;
+    return `<path d="${d}" fill="${cols[i%cols.length]}" stroke="#fff" stroke-width="1.5"/>`;
+  }).join("");
+  const legend=list.map(([k,v],i)=>`<div style="display:flex;justify-content:space-between;gap:12px;margin:3px 0"><span><i style="display:inline-block;width:10px;height:10px;background:${cols[i%cols.length]};margin-right:6px"></i>${esc(k)}</span><b>${tl(v)} (%${(v/total*100).toFixed(1)})</b></div>`).join("");
+  return `<div class="pbox"><h3>${esc(baslik)} (Toplam: ${tl(total)})</h3><div style="display:flex;align-items:center;gap:16px"><svg viewBox="0 0 140 140" width="120" height="120">${paths}</svg><div style="flex:1;font-size:11px">${legend}</div></div></div>`;
+}
+
 function pdfRapor(){
   const b=bina(),o=ozet(),bek=(+yb().varsayilan_aidat||600)*12;
-  const rows=(h,body)=>`<table><thead><tr>${h.map(x=>"<th>"+esc(x)+"</th>").join("")}</tr></thead><tbody>${body.map(r=>"<tr>"+r.map(x=>"<td>"+x+"</td>").join("")+"</tr>").join("")}</tbody></table>`;
-  const ayRows=AY.map((ay,i)=>{
-    const m=i+1,s=t=>top_((D[t]||[]).filter(r=>r.ay==m));
-    return[esc(ay),tl(s("aidatlar")),tl(s("sabit_gelirler")),tl(s("rutin_giderler")),tl(s("sabit_tahsilat"))];
-  });
+  const g=t=>top_(t||[]),h=t=>g((D.hareketler||[]).filter(r=>r.kasa_tipi=="ISLETME"&&r.hareket_tipi==t));
+  const ayAid=AY.map((_,i)=>top_((D.aidatlar||[]).filter(r=>r.ay==i+1)));
+  const aySab=AY.map((_,i)=>top_((D.sabit_tahsilat||[]).filter(r=>r.ay==i+1)));
+  const ayGel=AY.map((_,i)=>top_((D.sabit_gelirler||[]).filter(r=>r.ay==i+1)));
+  const ayGid=AY.map((_,i)=>top_((D.rutin_giderler||[]).filter(r=>r.ay==i+1)));
+  const rows=(hCols,body)=>`<table><thead><tr>${hCols.map(x=>"<th>"+esc(x)+"</th>").join("")}</tr></thead><tbody>${body.map(r=>"<tr>"+r.map(x=>"<td>"+x+"</td>").join("")+"</tr>").join("")}</tbody></table>`;
+  const ayRows=AY.map((ay,i)=>[esc(ay),tl(ayAid[i]),tl(ayGel[i]),tl(ayGid[i]),tl(aySab[i])]);
   const daireRows=nolar().map(d=>{
     const sakin=(D.daireler||[]).find(x=>x.daire_no==d)?.sakin_adi||("Daire "+d);
     const f=a=>top_((a||[]).filter(r=>r.daire_no==d));
-    const aid=f(D.aidatlar),fark=bek-aid,sab=f(D.sabit_tahsilat);
-    return[d,esc(sakin),tl(aid),tl(fark),tl(sab)];
+    const aid=f(D.aidatlar);
+    return[d,esc(sakin),tl(aid),tl(bek-aid),tl(f(D.sabit_tahsilat))];
   });
   const harRows=(D.hareketler||[]).map(r=>[esc(trh(r.tarih)),esc(r.kasa_tipi),esc(r.hareket_tipi),esc(r.kategori),esc(r.aciklama||"-"),tl(r.tutar)]);
   const shRows=(D.sabit_harcamalar||[]).map(r=>[esc(trh(r.tarih)),esc(r.kalem_adi),esc(r.kategori||"-"),esc(r.aciklama||"-"),tl(r.tutar)]);
@@ -543,12 +582,34 @@ function pdfRapor(){
       <div class="box"><small>Genel Nakit Kasa</small><b>${tl(o.genel)}</b></div>
       <div class="box"><small>Yıl Durumu</small><b>${+yb().kapali?"Kapalı":"Açık"}</b></div>
     </div>
+    <div class="pgrid2">
+      ${svgCubuk("Aylık Aidat vs. Sabit Masraf Tahsilatı",ayAid,aySab,"Aidat","Sabit Masraf","#0284c7","#7e22ce")}
+      ${svgCubuk("Aylık Sabit Gelir vs. Sabit Gider",ayGel,ayGid,"Gelir","Gider","#16a34a","#dc2626")}
+      ${svgPasta("Gelirler Dağılımı",[["Aidat",g(daire(D.aidatlar))],["Sabit Gelir",g(D.sabit_gelirler)],["Diğer Gelir",h("GELIR")],["Demirbaş Gelir",o.dgel],["Sabit Masraf",o.sgel]])}
+      ${svgPasta("Giderler Dağılımı",[["Sabit Gider",g(D.rutin_giderler)],["Sabit Masraf Harcama",o.sgid],["Diğer Gider",h("GIDER")],["Demirbaş Harcama",o.dgid]])}
+    </div>
     <h2>Aylık Özet</h2>${rows(["Ay","Aidat","Sabit Gelir","Sabit Gider","Sabit Masraf Tahsilat"],ayRows)}
     <h2>Daire Bazlı Aidat & Sabit Masraf</h2>${rows(["No","Sakin","Toplam Aidat","Kalan Fark","Sabit Masraf"],daireRows)}
     <h2>Diğer Gelir / Gider & Demirbaş Hareketleri</h2>${rows(["Tarih","Kasa","Tür","Kategori","Açıklama","Tutar"],harRows.length?harRows:[["-","-","-","-","Kayıt yok",tl(0)]])}
     <h2>Sabit Masraf Harcamaları</h2>${rows(["Tarih","Kalem","Kategori","Açıklama","Tutar"],shRows.length?shRows:[["-","-","-","Kayıt yok",tl(0)]])}
   `;
-  setTimeout(()=>window.print(),120);
+  setTimeout(()=>window.print(),150);
+}
+
+function whatsappPaylas(){
+  const o=ozet(),b=bina()?.ad||"Apartman",bek=(+yb().varsayilan_aidat||600)*12;
+  const eksikler=nolar().filter(d=>(bek-top_((D.aidatlar||[]).filter(r=>r.daire_no==d)))>0);
+  const metin=[
+    `*${b} — ${yil} Kasa Özeti* (v${APP_VERSION})`,
+    `• Kasa Bakiye (İşletme): *${tl(o.net)}*`,
+    `• Demirbaş Net: ${tl(o.dnet)}`,
+    `• Sabit Masraf Kalan: ${tl(o.skal)}`,
+    `• Genel Nakit Kasa: *${tl(o.genel)}*`,
+    eksikler.length?`• Aidat eksiği olan daireler: ${eksikler.map(d=>"D"+d).join(", ")}`:`• Tüm dairelerin aidatı tam.`
+  ].join("\n");
+  navigator.clipboard?.writeText(metin).catch(()=>{});
+  const url="https://wa.me/?text="+encodeURIComponent(metin);
+  const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.click();
 }
 
 function cubuk(baslik,a,b,ad1,ad2,c1,c2){
@@ -675,7 +736,7 @@ function draw(){
   }else if(tab==5){
     m.innerHTML=cer(`Sabit Masraf Kasası (${n()} Daire)`,"#8b5cf6",`<div class="g" style="margin-bottom:10px">${kutu("Toplam Gelir",o.sgel,"#0e7490,#06b6d4")}${kutu("Harcanan",o.sgid,"#b45309,#f97316")}${kutu("Kalan",o.skal,"#5b21b6,#8b5cf6")}</div>`+matris("sabit_tahsilat",nolar(),"daire_no")+"<br>"+form("sabit_harcamalar",'<input name="kalem_adi" placeholder="Kalem / Ürün / Makine" required><input name="kategori" list="shkat" value="Makine / Ekipman">')+liste("sabit_harcamalar",r=>r.kalem_adi));
   }else if(tab==6){
-    m.innerHTML=cer("Raporlar & Grafikler","#38bdf8",`<div class="r" style="margin-bottom:8px"><button class="ok" onclick="pdfRapor()">PDF Rapor</button><button class="ghost" onclick="navigator.clipboard.writeText(raporMetin())">Özeti Kopyala</button><button class="${!pasta?"pur":"ghost"}" onclick="pasta=false;draw()">Çubuk</button><button class="${pasta?"pur":"ghost"}" onclick="pasta=true;draw()">Pasta</button></div>`)+grafik();
+    m.innerHTML=cer("Raporlar & Grafikler","#38bdf8",`<div class="r" style="margin-bottom:8px"><button class="ok" onclick="pdfRapor()">PDF Rapor</button><button class="teal" onclick="whatsappPaylas()">WhatsApp'a Gönder</button><button class="ghost" onclick="navigator.clipboard.writeText(raporMetin())">Özeti Kopyala</button><button class="${!pasta?"pur":"ghost"}" onclick="pasta=false;draw()">Çubuk</button><button class="${pasta?"pur":"ghost"}" onclick="pasta=true;draw()">Pasta</button></div>`)+grafik();
   }else{
     m.textContent="Yükleniyor...";run(loglar);
   }
