@@ -14,7 +14,7 @@ main{padding:10px}h3{font-size:14px;margin:14px 0 6px}
 td,th{border:1px solid #cbd5e1;padding:9px;white-space:nowrap;text-align:right}td:first-child{text-align:left;position:sticky;left:0;background:#f8fafc}
 .f{display:grid;gap:6px}pre{overflow:auto;background:#fff;padding:10px;font-size:12px}
 </style>
-<header><select id="bs"></select> <select id="ys"></select> <button onclick="yeniBina()">+ Bina</button> <button onclick="ayar()">☁️ Ayar</button><nav id="nv"></nav></header><main id="m"></main>
+<datalist id="kat"><option>Bakım / Onarım<option>Asansör / Denetim<option>Bahçe / Temizlik Malz.<option>Elektrik / Aydınlatma<option>Su / Tesisat<option>Demirbaş Toplama<option>Ek Gelir / Destek<option>Diğer</datalist><header><b style="color:#fff;display:block">APARTMAN KASA YÖNETİMİ</b><select id="bs"></select> <select id="ys"></select> <button onclick="yeniBina()">+ Bina</button> <button onclick="ayar()">☁️ Supabase Ayar</button><nav id="nv"></nav></header><main id="m"></main>
 <script>
 const AY="Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık".split(" ");
 const TABS=["Kasa Özeti","Aidat","Sabit Gider","Sabit Gelir","Gelir/Gider & Demirbaş","Sabit Masraf Kasası","Rapor"];
@@ -58,11 +58,11 @@ function hucre(t,ay,j){if(!acik())return;const d=t=="aidatlar"||t=="sabit_tahsil
  const r=D[t].find(r=>r.ay==ay&&r[key]==c),def=r?.tutar??(t=="aidatlar"?yb().varsayilan_aidat:t=="sabit_tahsilat"?sk().varsayilan_tahsilat:"");
  const v=prompt(`${c} - ${AY[ay-1]} (silmek için 0)`,def);if(v===null)return;const tutar=+v.replace(",",".");if(!(tutar>=0))return alert("Geçersiz tutar");
  run(async()=>{await upsert(t,"bina_id,yil,"+(d?"daire_no,ay":"ay,kategori"),{bina_id:bid,yil,ay,[key]:c,tutar,[d?"odeme_tarihi":"tarih"]:now()});await load()})}
-const form=(t,f)=>`<form class="f" onsubmit="ekle(event,'${t}')">${f}<input name="kategori" placeholder="Kategori"><input name="aciklama" placeholder="Açıklama"><input name="tutar" inputmode="decimal" placeholder="Tutar" required><button>Ekle</button></form>`;
+const form=(t,f)=>`<form class="f" onsubmit="ekle(event,'${t}')">${f}<input type="datetime-local" step="1" name="tarih"><input name="kategori" list="kat" placeholder="Kategori"><input name="aciklama" placeholder="Açıklama"><input name="tutar" inputmode="decimal" placeholder="Tutar" required><button>Ekle</button></form>`;
 const sel=(a,l)=>`<select name="${a}">${l.map(x=>"<option>"+x).join("")}</select>`;
 const liste=(t,ad)=>table(["Tarih","Kayıt","Açıklama","Tutar",""],D[t].map(r=>[esc(r.tarih),esc(ad(r)),esc(r.aciklama),tl(r.tutar),`<button class="del" onclick="sil('${t}',${+r.id})">Sil</button>`]));
 function ekle(e,t){e.preventDefault();if(!acik())return;const o=Object.fromEntries(new FormData(e.target));o.tutar=+o.tutar.replace(",",".");if(!(o.tutar>0))return alert("Geçerli pozitif tutar girin.");
- o.kategori=o.kategori||(t=="hareketler"?"Diğer":"Sabit Masraf");run(async()=>{await api(t,"","POST",{...o,bina_id:bid,yil,tarih:now()});await load()})}
+ o.kategori=o.kategori||(t=="hareketler"?"Diğer":"Sabit Masraf");run(async()=>{await api(t,"","POST",{...o,bina_id:bid,yil,tarih:o.tarih?o.tarih.replace("T"," "):now()});await load()})}
 function sil(t,id){if(acik()&&confirm("Kayıt silinsin mi?"))run(async()=>{await api(t,"?id=eq."+id,"DELETE");await load()})}
 function son(){const a=[],ekl=(p,kasa,tip,list,ac)=>list.forEach(r=>+r.tutar>0&&a.push({p,kasa,tip,t:r.tarih||r.odeme_tarihi||"",ac:ac(r),tutar:r.tutar}));
  ekl(3,"SABİT MASRAF","GİDER",D.sabit_harcamalar,r=>r.kalem_adi);ekl(3,"SABİT MASRAF","GELİR",daire(D.sabit_tahsilat),r=>`Daire ${r.daire_no} - ${AY[r.ay-1]}`);
@@ -86,7 +86,7 @@ function draw(){const o=ozet(),G="#475569",Y="#15803d",R="#dc2626";
  ()=>matris("aidatlar",nolar(),"daire_no"),
  ()=>matris("rutin_giderler",kalemler("rutin_giderler"),"kategori"),
  ()=>matris("sabit_gelirler",kalemler("sabit_gelirler"),"kategori"),
- ()=>form("hareketler",sel("kasa_tipi",["ISLETME","DEMIRBAS"])+sel("hareket_tipi",["GELIR","GIDER"]))+liste("hareketler",r=>r.kasa_tipi+" "+r.hareket_tipi+" "+r.kategori),
+ ()=>form("hareketler",sel("kasa_tipi",["ISLETME","DEMIRBAS"])+sel("hareket_tipi",["GIDER","GELIR"]))+liste("hareketler",r=>r.kasa_tipi+" "+r.hareket_tipi+" "+r.kategori),
  ()=>sec("Sabit Masraf",[["Toplam gelir",o.sgel,Y],["Kalan",o.skal,"#6d28d9"]])+"<h3>Tahsilat</h3>"+matris("sabit_tahsilat",nolar(),"daire_no")+"<h3>Harcamalar</h3>"+form("sabit_harcamalar",'<input name="kalem_adi" placeholder="Kalem adı" required>')+liste("sabit_harcamalar",r=>r.kalem_adi),
  ()=>`<pre>${esc(rapor())}</pre><button onclick="indir()">CSV indir</button> <button class="del" onclick="devret()">Yılı kapat ve devret</button>`][tab]()}
 function yillar(){$("#ys").innerHTML=Array.from({length:8},(_,i)=>2023+i).map(y=>`<option ${y==yil?"selected":""}>${y}`).join("")}
@@ -97,10 +97,18 @@ get("url")?run(load):ayar();
 TABS.push("İşlem Logları");
 let hizli=false,pasta=false,lt="TÜMÜ",la="";
 const api0=api;
-api=async function(t,q="",method="GET",body,pref){
- const r=await api0(t,q,method,body,pref);
- if(method!="GET"&&t!="islem_loglari")api0("islem_loglari","","POST",{zaman:now(),bina_id:bid||null,bina_adi:bina()?.ad||"",yil,tur:method=="DELETE"?"SİL":method=="PATCH"?"GÜNCELLE":"KAYDET",bolum:t,detay:body?JSON.stringify([].concat(body)[0]):q}).catch(()=>{});
- return r};
+function logYaz(tur,bolum,detay){return api0("islem_loglari","","POST",{zaman:now(),bina_id:bid||null,bina_adi:bina()?.ad||"",yil,tur,bolum,detay}).catch(()=>{})}
+api=async function(t,q="",method="GET",body,pref){const r=await api0(t,q,method,body,pref);if(method=="GET"||t=="islem_loglari")return r;
+ const o=[].concat(body||{})[0],id=(q.match(/id=eq\.(-?\d+)/)||[])[1];let x;
+ if(t=="aidatlar"||t=="sabit_tahsilat")x=["GÜNCELLE",t=="aidatlar"?"Aidat Çizelgesi":"Sabit Masraf Tahsilat",`Daire ${o.daire_no} | ${AY[o.ay-1]}: ${tl(o.tutar)}`];
+ else if(t=="rutin_giderler"||t=="sabit_gelirler")x=["GÜNCELLE",t=="rutin_giderler"?"Aylık Sabit Gider":"Aylık Sabit Gelir",`${o.kategori} | ${AY[o.ay-1]}: ${tl(o.tutar)}`];
+ else if(t=="hareketler"||t=="sabit_harcamalar"){const h=t=="hareketler",bl=h?"Hareket":"Sabit Masraf Harcama";x=method=="DELETE"?["SİL",bl,`ID:${id} silindi`]:method=="PATCH"?["GÜNCELLE",bl,`ID:${id} -> ${tl(o.tutar)}`]:["EKLE",bl,h?`${o.kasa_tipi} ${o.hareket_tipi} ${tl(o.tutar)} - ${o.aciklama}`:`${o.kalem_adi} (${tl(o.tutar)})`]}
+ else if(t.endsWith("kalemleri")){if(!Array.isArray(body))x=["EKLE",t.includes("gider")?"Sabit Gider Kalemi":"Sabit Gelir Kalemi",o.kalem_adi]}
+ else if(t=="daireler"){if(D.daireler?.[0]?.bina_id==o.bina_id)x=["GÜNCELLE","Daire Sakinleri","Daire sakin isimleri güncellendi"]}
+ else if(t=="yil_ayarlari"){if(o.yil==yil)x=o.kapali?["DEVİR","Yıl Kapatma",`${yil} -> ${yil+1} devredildi`]:["AYAR","Yıl Ayarları",`Aidat=${tl(o.varsayilan_aidat)}, İDev=${tl(o.isletme_devir)}, DDev=${tl(o.demirbas_devir)}`]}
+ else if(t=="sabit_kasa_ayar"){if(o.yil==yil)x=["AYAR","Sabit Masraf Ayar",`Varsayılan=${tl(o.varsayilan_tahsilat)}, Devir=${tl(o.devir_bakiye)}`]}
+ else if(t=="binalar")x=method=="POST"?["EKLE","Bina Yönetimi",`Yeni bina: ${o.ad} (${o.daire_sayisi} Daire)`]:["AYAR","Daire Sayısı",`${n()} -> ${o.daire_sayisi}`];
+ if(x)await logYaz(...x);return r};
 const hucre0=hucre;
 hucre=function(t,ay,j){
  if(!hizli||(t!="aidatlar"&&t!="sabit_tahsilat"))return hucre0(t,ay,j);
@@ -146,5 +154,80 @@ draw=function(){const t=tab;if(t==7)tab=0;draw0();tab=t;
  if(t==7){m.textContent="Yükleniyor";run(loglar)}};
 document.querySelector("header").insertAdjacentHTML("beforeend",`<select id="mn" style="margin-top:6px"><option value="">☰ İşlemler</option><option value="binaDuzenle">Binayı Yönet</option><option value="run(load)">Yenile</option><option value="ayarlar">Ayarlar / Devir</option><option value="devret">Yılı Kapat & Devret</option><option value="surum">Versiyon Bilgisi</option></select>`);
 $("#mn").onchange=e=>{const v=e.target.value;e.target.value="";({binaDuzenle,"run(load)":()=>run(load),ayarlar,devret,surum:()=>alert("Apartman Kasa mobil (kaynak: v1.8.6-supabase)")})[v]?.()};
+</script>
+<script>
+tl=v=>(+v||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₺";
+TABS.splice(0,8,"Kasa Özeti","Aidat Çizelgesi","Aylık Sabit Gider","Aylık Sabit Gelir","Diğer Gelir/Gider & Demirbaş","Sabit Masraf Kasası","Raporlar & Dışa Aktar","İşlem Logları");
+function duzenle(t,id){if(!acik())return;const r=D[t].find(r=>r.id==id),h=t=="hareketler";
+ const f=[["tarih","Tarih / Saat"],...(h?[["kasa_tipi","Kasa"],["hareket_tipi","Tür"]]:[["kalem_adi","Kalem adı"]]),["kategori","Kategori"],["aciklama","Açıklama"],["tutar","Tutar (₺)"]];
+ $("#m").innerHTML=`<h3>Kaydı Düzenle</h3><form class="f" onsubmit="kaydet(event,'${t}',${+id})">${f.map(([k,a])=>`<label>${a} <input name="${k}" ${k=="tarih"?'type="datetime-local" step="1"':""} value="${esc(k=="tarih"?String(r[k]||"").replace(" ","T"):r[k]??"")}"></label>`).join("")}<button class="on">Kaydet</button></form>`;scrollTo(0,0)}
+function kaydet(e,t,id){e.preventDefault();const o=Object.fromEntries(new FormData(e.target));o.tutar=num(o.tutar);if(!(o.tutar>0))return alert("Geçerli pozitif tutar girin.");if(o.tarih)o.tarih=o.tarih.replace("T"," ");else delete o.tarih;run(async()=>{await api(t,"?id=eq."+id,"PATCH",o);await load()})}
+document.addEventListener("click",e=>{const th=e.target.closest("th");if(!th)return;const tb=th.closest("table");if(tb.querySelector("td div"))return;
+ const i=th.cellIndex,y=th.dataset.y=th.dataset.y=="1"?-1:1,v=r=>r.cells[i].textContent,p=x=>/₺$/.test(x)?parseFloat(x.replace(/[,₺ ]/g,"")):null;
+ [...tb.rows].slice(1).sort((a,b)=>y*(p(v(a))!=null?p(v(a))-p(v(b)):v(a).localeCompare(v(b),"tr"))).forEach(r=>r.parentNode.append(r))});
+const bar=(l,v,m,r)=>`<small>${l}: <b style="color:${r}">${tl(v)}</b></small><div style="background:#e2e8f0;height:11px"><div style="height:11px;width:${Math.abs(v)/m*100}%;background:${v<0?"#ef4444":r}"></div></div>`;
+const cubuk0=cubuk;
+cubuk=(...a)=>cubuk0(...a).replace(/#15803d/g,a[1]=="aidatlar"?"#0284c7":"#15803d").replace(/#b45309/g,a[1]=="aidatlar"?"#7e22ce":"#dc2626");
+grafik=function(){const o=ozet(),g=t=>top_(t),h=t=>g(D.hareketler.filter(r=>r.kasa_tipi=="ISLETME"&&r.hareket_tipi==t));
+ if(pasta)return dilim("GELİRLER",[["Aidat Gelirleri",g(daire(D.aidatlar))],["Aylık Sabit Gelirler",g(D.sabit_gelirler)],["Diğer Gelirler",h("GELIR")],["Demirbaş Gelirleri",o.dgel],["Sabit Masraf Kasası Gelir",o.sgel]])+dilim("GİDERLER",[["Aylık Sabit Giderler",g(D.rutin_giderler)],["Sabit Masraf Harcamaları",o.sgid],["Diğer Giderler",h("GIDER")],["Demirbaş Harcamaları",o.dgid]]);
+ const k=[["İşletme Kasası Net Bakiye",o.net,"#0284c7"],["Demirbaş Kasası Net Bakiye",o.dnet,"#0f766e"],["Aylık Sabit Gelirler",g(D.sabit_gelirler),"#16a34a"],["Aylık Sabit Giderler",g(D.rutin_giderler),"#ea580c"],["Sabit Masraf Gelir",o.sgel,"#15803d"],["Sabit Masraf Harcanan",o.sgid,"#dc2626"],["Sabit Masraf Kalan",o.skal,"#7e22ce"]],m=Math.max(1,...k.map(x=>Math.abs(x[1])));
+ return cubuk("Aylık Aidat vs. Sabit Masraf Tahsilatı (₺)","aidatlar","sabit_tahsilat","Aidat","Sabit Masraf")+cubuk("Aylık Sabit Gelir vs. Aylık Sabit Gider (₺)","sabit_gelirler","rutin_giderler","Sabit Gelir","Sabit Gider")+"<h3>Tüm Kasalar Bakiye Dağılımı (Çubuk Grafik)</h3>"+k.map(([l,v,r])=>bar(l,v,m,r)).join("")};
+async function yedek(){const o={};for(const t of"binalar daireler yil_ayarlari aidatlar sabit_gider_kalemleri rutin_giderler sabit_gelir_kalemleri sabit_gelirler hareketler sabit_kasa_ayar sabit_tahsilat sabit_harcamalar islem_loglari".split(" ")){o[t]=[];let p;do{p=await api(t,`?limit=1000&offset=${o[t].length}`);o[t].push(...p)}while(p.length==1000)}
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:"application/json"}));a.download=`yedek_${now().replace(/\D/g,"")}.json`;a.click();await logYaz("YEDEK","Yerel Backup","Supabase'den yerel backup alındı: "+a.download)}
+const draw1=draw;
+draw=function(){draw1();const m=$("#m");if(tab==0)m.insertAdjacentHTML("beforeend",'<button onclick="draw()">Varsayılan Sıraya Dön</button>')};
+$("header").insertAdjacentHTML("beforeend",` <button onclick="run(load)">🔄 Yenile</button> <button onclick="run(yedek)">💾 Yerel Backup Al</button> <button onclick="ayarlar()">Ayarlar / Devir</button> <button style="background:#b45309" onclick="devret()">Yılı Kapat & Devret</button> <button class="del" onclick="cikis()">Güvenli Çıkış</button>`);
+function cikis(){logYaz("UYGULAMA","Çıkış","Uygulama kapatılıyor (Güvenli Çıkış)");document.body.innerHTML="<h3 style='padding:20px'>Çıkış yapıldı. Uygulamayı kapatabilirsiniz.</h3>"}
+$("#bs").onchange=e=>{const eski=bina().ad;bid=+e.target.value;run(async()=>{await load();await logYaz("GEÇİŞ","Bina Değiştirme",`'${eski}' -> '${bina().ad}' (Yıl: ${yil})`)})};
+$("#ys").onchange=e=>{const eski=yil;yil=+e.target.value;run(async()=>{await load();await logYaz("GEÇİŞ","Yıl Değiştirme",`Yıl ${eski} -> ${yil}`)})};
+</script>
+<style>
+body{background:#eef2f7;font:14px 'Segoe UI',system-ui}
+header{background:#0f172a;border:2px solid #38bdf8;padding:8px}
+.r{display:flex;gap:6px;align-items:center;overflow-x:auto;margin-bottom:6px;color:#e2e8f0;font-weight:700}
+.ttl{background:#1e293b;border:1px solid #94a3b8;color:#fff;padding:7px 10px;white-space:nowrap}
+#dur{margin-left:auto;background:#15803d;color:#fff;padding:5px 8px;font-size:12px;white-space:nowrap}
+button,select,input{border-radius:3px}header button,header select{font-size:13px;padding:7px 9px;flex:none}
+button{box-shadow:inset 0 -2px 0 #0005;font-weight:700}
+nav{gap:2px;margin:0}nav button{background:#cbd5e1;color:#0f172a}nav button.on{background:#1e293b;color:#fff}
+.fr{border:2px solid var(--k);padding:3px;background:#fff;margin-bottom:10px}
+.fr>h3{margin:0;background:#e2e8f0;border:1px solid #0f172a;padding:8px 10px;font-size:13px}
+.fr>.b{padding:8px;background:#f8fafc;overflow:hidden}
+.c{border-radius:0;border:2px solid #0f172a;box-shadow:inset 1px 1px 0 #fff6,inset -2px -2px 0 #0006;padding:10px;font-weight:700;min-height:44px}
+.c b{margin-top:6px;font-size:17px}.c:only-child{grid-column:1/-1}
+.w{border-radius:0;border:1px solid #64748b;max-height:60vh}th{background:#e2e8f0;text-align:center;position:sticky;top:0}td,th{padding:7px 8px;font-size:13px}
+tr.gelir td{color:#15803d}tr.gider td{color:#b91c1c}
+</style>
+<script>
+const h0=$("header"),eski=[...h0.children],bul=t=>eski.find(e=>e.textContent.includes(t)),div=()=>{const d=document.createElement("div");d.className="r";return d};
+const r1=div(),r2=div(),r3=div(),nv=$("#nv");
+r1.innerHTML='<span class="ttl">APARTMAN KASA YÖNETİMİ</span><span id="dur">● Bağlantı Yok</span>';
+r2.append("Bina:",$("#bs"),bul("+ Bina"),"Yıl:",$("#ys"));
+[["Supabase Ayar","#0f766e"],["Yenile","#0369a1"],["Backup","#1d4ed8"],["Ayarlar / Devir","#334155"],["Yılı Kapat","#b45309"],["Güvenli Çıkış","#b91c1c"]].forEach(([t,c])=>{const b=eski.find(e=>e.tagName=="BUTTON"&&e.textContent.includes(t));b.style.background=c;r3.append(b)});
+r3.append($("#mn"));h0.replaceChildren(r1,r2,r3,nv);nv.className="r";
+const api1=api;
+api=async(...a)=>{const d=$("#dur");try{const x=await api1(...a);d.textContent="● Bağlandı ("+new Date().toLocaleTimeString("tr-TR")+")";d.style.background="#15803d";return x}catch(e){d.textContent="● Bağlantı Yok";d.style.background="#b91c1c";throw e}};
+const cer=(t,k,h)=>`<div class="fr" style="--k:${k}"><h3>${t}</h3><div class="b">${h}</div></div>`;
+const kutu=(t,v,c)=>`<div class="c" style="background:${v<0?"#dc2626":v==0?"#475569":c}">${t}<b>${tl(v)}</b></div>`;
+const grup=a=>`<div class="g">${a.map(x=>kutu(...x)).join("")}</div>`;
+const trh=s=>String(s||"").replace(/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d:\d\d).*/,"$3.$2.$1 $4");
+function sonTablo(){const a=[],ay=r=>AY[r.ay-1]+" "+yil,e=(p,kasa,tip,l,kat,ac,tk)=>l.forEach(r=>(p==0||(p==3&&tip=="GİDER")||+r.tutar>0)&&a.push({p,kasa,tip,kat:kat(r),ac:ac(r),t:r[tk]||`${yil}-${String(r.ay||1).padStart(2,"0")}-01 00:00:00`,v:r.tutar}));
+ e(3,"SABİT MASRAF","GİDER",D.sabit_harcamalar,r=>r.kategori||"Sabit Harcama",r=>r.kalem_adi+(r.aciklama?" - "+r.aciklama:""),"tarih");
+ e(3,"SABİT MASRAF","GELİR",daire(D.sabit_tahsilat),()=>"Sabit Masraf Tahsilat",r=>`Daire ${r.daire_no} - ${ay(r)} Sabit Masraf Tahsilatı`,"odeme_tarihi");
+ e(2,"SABİT GİDER","GİDER",D.rutin_giderler,r=>r.kategori,r=>`${ay(r)} - ${r.kategori} Sabit Gideri`,"tarih");
+ e(1,"AİDAT","GELİR",daire(D.aidatlar),()=>"Aidat Tahsilatı",r=>`Daire ${r.daire_no} - ${ay(r)} Aidat`,"odeme_tarihi");
+ e(1,"SABİT GELİR","GELİR",D.sabit_gelirler,r=>r.kategori,r=>`${ay(r)} - ${r.kategori} Sabit Geliri`,"tarih");
+ D.hareketler.forEach(r=>a.push({p:0,kasa:r.kasa_tipi,tip:r.hareket_tipi,kat:r.kategori,ac:r.aciklama,t:r.tarih||"",v:r.tutar}));
+ a.sort((x,y)=>y.p-x.p||y.t.localeCompare(x.t));
+ return`<div class="w"><table><tr>${["Tarih / Saat","Kasa","Tür","Kategori","Açıklama","Tutar (₺)"].map(x=>"<th>"+x).join("")}${a.slice(0,100).map(r=>`<tr class="${r.tip.startsWith("GEL")?"gelir":"gider"}">`+[trh(r.t),r.kasa,r.tip,r.kat,r.ac].map(x=>"<td>"+esc(x)).join("")+"<td>"+tl(r.v).replace(" ₺","")).join("")}</table></div>`}
+const draw2=draw;
+draw=function(){draw2();const m=$("#m"),o=ozet(),G="#475569",Y="#15803d",R="#dc2626",K=["#0284c7","#0284c7","#dc2626","#15803d","#1d4ed8","#6d28d9","#334155"];
+ const b=[...$("#nv").children];b[1].textContent=`Aidat Çizelgesi (${n()} Daire)`;b[5].textContent=`Sabit Masraf Kasası (${n()} D.)`;
+ if(tab==0)m.innerHTML=cer("İŞLETME KASASI (AİDAT & AYLIK SABİT GELİR/GİDER)","#0284c7",grup([["ÖNCEKİ YILDAN DEVİR",o.idev,G],["TOPLAM GELİR (AİDAT + SABİT + DİĞER)",o.gelir,Y],["TOPLAM GİDER (SABİT + DİĞER)",o.gider,R],["İŞLETME KASA BAKİYESİ",o.net,"#0284c7"]]))
+  +cer("DEMİRBAŞ HAREKET KASASI (ANA KASADAN AYRI)","#0f766e",grup([["DEMİRBAŞ DEVİR",o.ddev,G],["DEMİRBAŞ TOPLANAN",o.dgel,Y],["DEMİRBAŞ HARCANAN",o.dgid,R],["DEMİRBAŞ KASA BAKİYESİ",o.dnet,"#0f766e"]]))
+  +cer("SABİT MASRAF KASASI ÖZETİ (ANA KASADAN AYRI SATIR)","#6d28d9",grup([["SABİT MASRAF DEVİR",o.sdev,G],["TOPLAM SABİT MASRAF GELİRİ",o.sgel,Y],["SABİT MASRAF HARCAMALARI",o.sgid,R],["SABİT MASRAF KASASI KALANI",o.skal,"#6d28d9"]]))
+  +cer("FİZİKİ TOPLAM KASA DURUMU","#15803d",grup([["KASADA BULUNMASI GEREKEN TOPLAM NAKİT (İŞLETME + DEMİRBAŞ)",o.genel,Y]]))
+  +cer("Son İşlemler (Sabit Masraf Kasası En Üstte — Sütun Başlığına Tıklayarak Sıralayabilirsiniz)","#334155",'<button style="background:#334155;margin-bottom:6px" onclick="draw()">Varsayılan Sıraya Dön</button>'+sonTablo());
+ else if(tab<7){const f=document.createElement("div");f.innerHTML=cer(["","AİDAT TAHSİLAT ÇİZELGESİ","AYLIK SABİT GİDER TABLOSU","AYLIK SABİT GELİR TABLOSU","DİĞER GELİR/GİDER & DEMİRBAŞ","SABİT MASRAF KASASI","RAPOR & DIŞA AKTAR ARAÇLARI"][tab],K[tab],"");f.querySelector(".b").append(...m.childNodes);m.replaceChildren(f)}};
 </script>
 </html>
