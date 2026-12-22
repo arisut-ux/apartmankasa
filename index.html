@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Apartman Kasa">
-<meta name="app-version" content="1.86.4-html">
+<meta name="app-version" content="1.87">
 <title>Apartman Kasa</title>
 <style>
 :root{
@@ -130,6 +130,24 @@ tr:hover td{background:rgba(56,189,248,.08)}
 .modal label{display:grid;gap:4px;font-size:12px;color:var(--muted);font-weight:700}
 .modal-act{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:6px}
 .modal-note{font-size:12px;color:#93c5fd;min-height:18px}
+
+#printArea{display:none}
+@media print{
+  body{background:#fff!important;color:#0f172a!important;margin:0!important}
+  header,#m,#modalRoot,#pdfFrame{display:none!important}
+  #printArea{display:block!important;padding:14px;font-family:"Segoe UI",Arial,sans-serif;font-size:12px;color:#0f172a}
+  #printArea .hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #0f172a;padding-bottom:8px;margin-bottom:14px}
+  #printArea h1{margin:0;font-size:18px}
+  #printArea h2{margin:16px 0 6px;font-size:13px;border-left:4px solid #0284c7;padding-left:8px}
+  #printArea .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+  #printArea .box{border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#f8fafc}
+  #printArea .box small{display:block;color:#475569;font-weight:700;text-transform:uppercase;font-size:10px}
+  #printArea .box b{font-size:14px;margin-top:3px;display:block}
+  #printArea table{width:100%;border-collapse:collapse;margin-bottom:10px}
+  #printArea th,#printArea td{border:1px solid #cbd5e1;padding:5px 7px;text-align:right;color:#0f172a;background:#fff;position:static}
+  #printArea th{background:#0f172a;color:#fff;font-size:11px}
+  #printArea td:first-child,#printArea td:nth-child(2),#printArea th:first-child,#printArea th:nth-child(2){text-align:left}
+}
 </style>
 </head>
 <body>
@@ -166,6 +184,7 @@ tr:hover td{background:rgba(56,189,248,.08)}
 </header>
 
 <main id="m"></main>
+<div id="printArea"></div>
 <div id="modalRoot"></div>
 
 <script>
@@ -508,43 +527,28 @@ function pdfRapor(){
   const harRows=(D.hareketler||[]).map(r=>[esc(trh(r.tarih)),esc(r.kasa_tipi),esc(r.hareket_tipi),esc(r.kategori),esc(r.aciklama||"-"),tl(r.tutar)]);
   const shRows=(D.sabit_harcamalar||[]).map(r=>[esc(trh(r.tarih)),esc(r.kalem_adi),esc(r.kategori||"-"),esc(r.aciklama||"-"),tl(r.tutar)]);
 
-  const html=`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${esc(b.ad)} - ${yil} PDF Rapor</title>
-  <style>
-    body{font-family:"Segoe UI",Arial,sans-serif;color:#0f172a;margin:24px;font-size:12px}
-    .hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #0f172a;padding-bottom:10px;margin-bottom:16px}
-    h1{margin:0;font-size:20px} h2{margin:20px 0 8px;font-size:14px;border-left:4px solid #0284c7;padding-left:8px}
-    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
-    .box{border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:#f8fafc}
-    .box small{display:block;color:#475569;font-weight:700;text-transform:uppercase;font-size:10px}
-    .box b{font-size:15px;margin-top:4px;display:block}
-    table{width:100%;border-collapse:collapse;margin-bottom:12px}
-    th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:right}
-    th{background:#0f172a;color:#fff;font-size:11px}
-    td:first-child,td:nth-child(2),th:first-child,th:nth-child(2){text-align:left}
-    @media print{body{margin:10px}.noprint{display:none}}
-  </style></head><body>
-  <div class="hdr">
-    <div><h1>${esc(b.ad)} — ${yil} Yılı Detaylı Kasa Raporu</h1><div>Daire Sayısı: ${n()} · Yıllık Beklenen Aidat: ${tl(bek)} · HTML v${esc(APP_VERSION)}</div></div>
-    <div style="text-align:right"><div>Oluşturulma: ${esc(now())}</div><button class="noprint" onclick="window.print()" style="margin-top:6px;padding:6px 12px;cursor:pointer">Yazdır / PDF Kaydet</button></div>
-  </div>
-  <div class="grid">
-    <div class="box"><small>İşletme Devir</small><b>${tl(o.idev)}</b></div>
-    <div class="box"><small>İşletme Gelir</small><b>${tl(o.gelir)}</b></div>
-    <div class="box"><small>İşletme Gider</small><b>${tl(o.gider)}</b></div>
-    <div class="box"><small>Kasa Bakiye</small><b>${tl(o.net)}</b></div>
-    <div class="box"><small>Demirbaş Net</small><b>${tl(o.dnet)}</b></div>
-    <div class="box"><small>Sabit Masraf Kalan</small><b>${tl(o.skal)}</b></div>
-    <div class="box"><small>Genel Nakit Kasa</small><b>${tl(o.genel)}</b></div>
-    <div class="box"><small>Yıl Durumu</small><b>${+yb().kapali?"Kapalı":"Açık"}</b></div>
-  </div>
-  <h2>Aylık Özet</h2>${rows(["Ay","Aidat","Sabit Gelir","Sabit Gider","Sabit Masraf Tahsilat"],ayRows)}
-  <h2>Daire Bazlı Aidat & Sabit Masraf</h2>${rows(["No","Sakin","Toplam Aidat","Kalan Fark","Sabit Masraf"],daireRows)}
-  <h2>Diğer Gelir / Gider & Demirbaş Hareketleri</h2>${rows(["Tarih","Kasa","Tür","Kategori","Açıklama","Tutar"],harRows.length?harRows:[["-","-","-","-","Kayıt yok",tl(0)]])}
-  <h2>Sabit Masraf Harcamaları</h2>${rows(["Tarih","Kalem","Kategori","Açıklama","Tutar"],shRows.length?shRows:[["-","-","-","Kayıt yok",tl(0)]])}
-  <script>window.onload=()=>setTimeout(()=>window.print(),250)</script></body></html>`;
-  const w=window.open("","_blank");
-  if(!w)return alert("Pop-up engellendi; tarayıcıdan izin verin.");
-  w.document.write(html);w.document.close();
+  const pa=$("#printArea");
+  pa.innerHTML=`
+    <div class="hdr">
+      <div><h1>${esc(b.ad)} — ${yil} Yılı Detaylı Kasa Raporu</h1><div>Daire: ${n()} · Yıllık Beklenen Aidat: ${tl(bek)} · HTML v${esc(APP_VERSION)}</div></div>
+      <div style="text-align:right">${esc(now())}</div>
+    </div>
+    <div class="grid">
+      <div class="box"><small>İşletme Devir</small><b>${tl(o.idev)}</b></div>
+      <div class="box"><small>İşletme Gelir</small><b>${tl(o.gelir)}</b></div>
+      <div class="box"><small>İşletme Gider</small><b>${tl(o.gider)}</b></div>
+      <div class="box"><small>Kasa Bakiye</small><b>${tl(o.net)}</b></div>
+      <div class="box"><small>Demirbaş Net</small><b>${tl(o.dnet)}</b></div>
+      <div class="box"><small>Sabit Masraf Kalan</small><b>${tl(o.skal)}</b></div>
+      <div class="box"><small>Genel Nakit Kasa</small><b>${tl(o.genel)}</b></div>
+      <div class="box"><small>Yıl Durumu</small><b>${+yb().kapali?"Kapalı":"Açık"}</b></div>
+    </div>
+    <h2>Aylık Özet</h2>${rows(["Ay","Aidat","Sabit Gelir","Sabit Gider","Sabit Masraf Tahsilat"],ayRows)}
+    <h2>Daire Bazlı Aidat & Sabit Masraf</h2>${rows(["No","Sakin","Toplam Aidat","Kalan Fark","Sabit Masraf"],daireRows)}
+    <h2>Diğer Gelir / Gider & Demirbaş Hareketleri</h2>${rows(["Tarih","Kasa","Tür","Kategori","Açıklama","Tutar"],harRows.length?harRows:[["-","-","-","-","Kayıt yok",tl(0)]])}
+    <h2>Sabit Masraf Harcamaları</h2>${rows(["Tarih","Kalem","Kategori","Açıklama","Tutar"],shRows.length?shRows:[["-","-","-","Kayıt yok",tl(0)]])}
+  `;
+  setTimeout(()=>window.print(),120);
 }
 
 function cubuk(baslik,a,b,ad1,ad2,c1,c2){
