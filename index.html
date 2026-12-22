@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Apartman Kasa">
+<meta name="app-version" content="1.86.4-html">
 <title>Apartman Kasa</title>
 <style>
 :root{
@@ -43,6 +44,7 @@ button,select,input{
   background:var(--panel2);color:var(--txt);outline:none;transition:.15s ease
 }
 input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,.18)}
+input[readonly]{opacity:.78;background:#0a0f1d;color:#7dd3fc;font-weight:700}
 button{
   background:linear-gradient(180deg,#2563eb,#1d4ed8);border:1px solid rgba(147,197,253,.3);
   color:#fff;font-weight:700;cursor:pointer;white-space:nowrap;
@@ -59,7 +61,10 @@ nav button.on{
 .warn{background:linear-gradient(180deg,#d97706,#b45309);border-color:rgba(253,230,138,.35)}
 .del{background:linear-gradient(180deg,#dc2626,#991b1b);border-color:rgba(252,165,165,.35)}
 .teal{background:linear-gradient(180deg,#0d9488,#0f766e);border-color:rgba(94,234,212,.35)}
-.pur{background:linear-gradient(180deg,#7c3aed,#5b21b6);border-color:rgba(196,181,253,.35)}
+.pur{
+  background:linear-gradient(180deg,#8b5cf6,#6d28d9);border-color:rgba(221,214,254,.65);
+  box-shadow:0 0 18px rgba(139,92,246,.45)
+}
 .ghost{background:var(--panel2);border-color:var(--line);color:var(--txt);box-shadow:none}
 
 main{padding:12px;max-width:1600px;margin:0 auto}
@@ -73,24 +78,31 @@ main{padding:12px;max-width:1600px;margin:0 auto}
   color:#f1f5f9
 }
 .fr>.b{padding:12px}
-.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.g{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:stretch
+}
+.g.kasa-4{grid-template-columns:1.45fr 1fr 1fr 1fr}
 .c{
   position:relative;border-radius:12px;padding:12px 14px;color:#fff;
   border:1px solid rgba(255,255,255,.14);
   box-shadow:0 10px 24px rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.2) inset;
-  font-size:11px;font-weight:700;letter-spacing:.3px
+  font-size:11px;font-weight:700;letter-spacing:.3px;
+  display:flex;flex-direction:column;justify-content:space-between;min-height:84px
 }
+.c span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .c b{display:block;margin-top:6px;font-size:19px;letter-spacing:-.2px;font-weight:800}
 .c.bakiye{
-  border:2px solid rgba(255,255,255,.65);
-  box-shadow:0 12px 28px rgba(0,0,0,.6),0 0 22px rgba(255,255,255,.18)
+  border:2px solid rgba(255,255,255,.72);
+  box-shadow:0 12px 28px rgba(0,0,0,.62),0 0 22px rgba(255,255,255,.16)
 }
 .c.bakiye span{font-size:12px;font-weight:900;letter-spacing:.5px;text-transform:uppercase}
 .c.bakiye b{font-size:22px;font-weight:900}
-@media (max-width:640px){
-  .g{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .c.bakiye{grid-column:1/-1}
-  .c.bakiye b{font-size:24px}
+@media (max-width:860px){
+  .g.kasa-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g.kasa-4 .c.bakiye{grid-column:1/-1;min-height:92px}
+}
+@media (max-width:460px){
+  .g,.g.kasa-4{grid-template-columns:minmax(0,1fr)}
 }
 .w{
   overflow:auto;max-height:62vh;border-radius:12px;border:1px solid var(--line);
@@ -104,14 +116,7 @@ th{
 td{border:1px solid rgba(34,48,77,.7);padding:8px 10px;font-size:13px;white-space:nowrap;text-align:right;color:#dce6f5}
 td:first-child{position:sticky;left:0;z-index:1;background:#0f172a;text-align:left;font-weight:700;color:#f8fafc}
 tr:hover td{background:rgba(56,189,248,.08)}
-tr.sec td{background:rgba(56,189,248,.22)!important;color:#fff}
-tr.gelir td:last-child{color:#34d399;font-weight:700}
-tr.gider td:last-child{color:#f87171;font-weight:700}
 .f{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:10px}
-pre{
-  margin:0 0 10px;padding:14px;border-radius:12px;background:#080c17;border:1px solid var(--line);
-  color:#cbd5e1;font:12.5px/1.55 ui-monospace,Consolas,monospace;overflow:auto;box-shadow:var(--sh)
-}
 .bar-wrap{background:#182238;border-radius:999px;height:12px;overflow:hidden;border:1px solid var(--line);margin:3px 0 10px}
 .bar-fill{height:100%;border-radius:999px;box-shadow:0 0 12px rgba(56,189,248,.35)}
 .modal-bg{
@@ -164,6 +169,7 @@ pre{
 <div id="modalRoot"></div>
 
 <script>
+const APP_VERSION=document.querySelector('meta[name="app-version"]')?.content?.trim()||"unknown";
 const AY="Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık".split(" ");
 const TABS=["Kasa Özeti","Aidat Çizelgesi","Aylık Sabit Gider","Aylık Sabit Gelir","Diğer Gelir/Gider & Demirbaş","Sabit Masraf Kasası","Raporlar & Dışa Aktar","İşlem Logları"];
 const GID=["Elektrik 1","Elektrik 2","Temizlik","Su","Asansör Bakım"];
@@ -231,7 +237,7 @@ function modal(title,fields,onSubmit,extraBtns=[]){
   const root=$("#modalRoot");
   root.innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><form class="modal" id="mf">
     <div style="font-weight:800;font-size:15px;color:#fff">${esc(title)}</div>
-    ${fields.map(f=>`<label>${esc(f.label)}<input name="${f.name}" type="${f.type||"text"}" ${f.step?`step="${f.step}"`:""} value="${esc(f.value??"")}" ${f.required?"required":""}></label>`).join("")}
+    ${fields.map(f=>`<label>${esc(f.label)}<input name="${f.name}" type="${f.type||"text"}" ${f.step?`step="${f.step}"`:""} value="${esc(f.value??"")}" ${f.required?"required":""} ${f.readonly?"readonly":""}></label>`).join("")}
     <div class="modal-note" id="mnote"></div>
     <div class="modal-act">
       ${extraBtns.map((b,i)=>`<button type="button" class="${b.cls||"teal"}" data-eb="${i}">${esc(b.label)}</button>`).join("")}
@@ -249,7 +255,8 @@ const closeModal=()=>$("#modalRoot").innerHTML="";
 function supabaseAyar(){
   modal("Supabase Bağlantı Ayarları",[
     {name:"url",label:"Project URL",value:get("url"),required:true},
-    {name:"key",label:"Anon / Publishable Key",value:get("key"),required:true}
+    {name:"key",label:"Anon / Publishable Key",value:get("key"),required:true},
+    {name:"html_ver",label:"HTML Versiyon (meta)",value:APP_VERSION,readonly:true}
   ],async fd=>{localStorage.url=fd.url.trim();localStorage.key=fd.key.trim();await run(load)});
 }
 
@@ -378,7 +385,8 @@ function ayarlarModal(){
   if(!acik())return;const b=yb();
   modal(`${yil} Yıl Ayarları`,[
     {name:"varsayilan_aidat",label:"Aylık standart aidat (₺)",type:"number",step:"0.01",value:b.varsayilan_aidat??600,required:true},
-    {name:"varsayilan_tahsilat",label:"Sabit masraf varsayılan tahsilat (₺)",type:"number",step:"0.01",value:sk().varsayilan_tahsilat??500,required:true}
+    {name:"varsayilan_tahsilat",label:"Sabit masraf varsayılan tahsilat (₺)",type:"number",step:"0.01",value:sk().varsayilan_tahsilat??500,required:true},
+    {name:"html_ver",label:"HTML Versiyon (meta)",value:APP_VERSION,readonly:true}
   ],async fd=>{
     await run(async()=>{
       await upsert("yil_ayarlari","bina_id,yil",{bina_id:bid,yil,isletme_devir:+b.isletme_devir||0,demirbas_devir:+b.demirbas_devir||0,varsayilan_aidat:num(fd.varsayilan_aidat),kapali:+b.kapali||0});
@@ -479,13 +487,64 @@ function sakinKaydet(e){
   run(async()=>{await upsert("daireler","bina_id,daire_no",p);await logYaz("GÜNCELLE","Daire Sakinleri","İsimler güncellendi");tab=1;await load()});
 }
 
-function rapor(){
+function raporMetin(){
   const o=ozet(),bek=(+yb().varsayilan_aidat||600)*12;
-  return[`${bina().ad} - ${yil} RAPORU`,`Kasa Bakiye (İşletme): ${tl(o.net)}`,`Demirbaş Net: ${tl(o.dnet)}`,`Sabit Masraf Kalan: ${tl(o.skal)}`,`Genel Nakit Kasa: ${tl(o.genel)}`,"",...nolar().map(d=>{const f=a=>top_((a||[]).filter(r=>r.daire_no==d));return`Daire ${d} | Aidat: ${tl(f(D.aidatlar))} | Fark: ${tl(bek-f(D.aidatlar))} | Sabit: ${tl(f(D.sabit_tahsilat))}`})].join("\n");
+  return[`${bina().ad} - ${yil} RAPORU (v${APP_VERSION})`,`Kasa Bakiye (İşletme): ${tl(o.net)}`,`Demirbaş Net: ${tl(o.dnet)}`,`Sabit Masraf Kalan: ${tl(o.skal)}`,`Genel Nakit Kasa: ${tl(o.genel)}`,"",...nolar().map(d=>{const f=a=>top_((a||[]).filter(r=>r.daire_no==d));return`Daire ${d} | Aidat: ${tl(f(D.aidatlar))} | Fark: ${tl(bek-f(D.aidatlar))} | Sabit: ${tl(f(D.sabit_tahsilat))}`})].join("\n");
 }
-function indir(){
-  const q=v=>/[;"\n]/.test(v=String(v??""))?`"${v.replace(/"/g,'""')}"`:v,ad=bina().ad;
-  indirDosya(`${ad.replace(/[^\p{L}\p{N}]/gu,"_").replace(/^_+|_+$/g,"")}_Kasa_Rapor_${yil}.csv`,"\ufeff"+[["Bina","Kasa","Tarih","Tür","Kategori","Açıklama","Tutar"],...(D.hareketler||[]).map(r=>[ad,r.kasa_tipi,r.tarih,r.hareket_tipi,r.kategori,r.aciklama,r.tutar])].map(x=>x.map(q).join(";")).join("\r\n"),"text/csv");
+
+function pdfRapor(){
+  const b=bina(),o=ozet(),bek=(+yb().varsayilan_aidat||600)*12;
+  const rows=(h,body)=>`<table><thead><tr>${h.map(x=>"<th>"+esc(x)+"</th>").join("")}</tr></thead><tbody>${body.map(r=>"<tr>"+r.map(x=>"<td>"+x+"</td>").join("")+"</tr>").join("")}</tbody></table>`;
+  const ayRows=AY.map((ay,i)=>{
+    const m=i+1,s=t=>top_((D[t]||[]).filter(r=>r.ay==m));
+    return[esc(ay),tl(s("aidatlar")),tl(s("sabit_gelirler")),tl(s("rutin_giderler")),tl(s("sabit_tahsilat"))];
+  });
+  const daireRows=nolar().map(d=>{
+    const sakin=(D.daireler||[]).find(x=>x.daire_no==d)?.sakin_adi||("Daire "+d);
+    const f=a=>top_((a||[]).filter(r=>r.daire_no==d));
+    const aid=f(D.aidatlar),fark=bek-aid,sab=f(D.sabit_tahsilat);
+    return[d,esc(sakin),tl(aid),tl(fark),tl(sab)];
+  });
+  const harRows=(D.hareketler||[]).map(r=>[esc(trh(r.tarih)),esc(r.kasa_tipi),esc(r.hareket_tipi),esc(r.kategori),esc(r.aciklama||"-"),tl(r.tutar)]);
+  const shRows=(D.sabit_harcamalar||[]).map(r=>[esc(trh(r.tarih)),esc(r.kalem_adi),esc(r.kategori||"-"),esc(r.aciklama||"-"),tl(r.tutar)]);
+
+  const html=`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>${esc(b.ad)} - ${yil} PDF Rapor</title>
+  <style>
+    body{font-family:"Segoe UI",Arial,sans-serif;color:#0f172a;margin:24px;font-size:12px}
+    .hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #0f172a;padding-bottom:10px;margin-bottom:16px}
+    h1{margin:0;font-size:20px} h2{margin:20px 0 8px;font-size:14px;border-left:4px solid #0284c7;padding-left:8px}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+    .box{border:1px solid #cbd5e1;border-radius:8px;padding:10px;background:#f8fafc}
+    .box small{display:block;color:#475569;font-weight:700;text-transform:uppercase;font-size:10px}
+    .box b{font-size:15px;margin-top:4px;display:block}
+    table{width:100%;border-collapse:collapse;margin-bottom:12px}
+    th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:right}
+    th{background:#0f172a;color:#fff;font-size:11px}
+    td:first-child,td:nth-child(2),th:first-child,th:nth-child(2){text-align:left}
+    @media print{body{margin:10px}.noprint{display:none}}
+  </style></head><body>
+  <div class="hdr">
+    <div><h1>${esc(b.ad)} — ${yil} Yılı Detaylı Kasa Raporu</h1><div>Daire Sayısı: ${n()} · Yıllık Beklenen Aidat: ${tl(bek)} · HTML v${esc(APP_VERSION)}</div></div>
+    <div style="text-align:right"><div>Oluşturulma: ${esc(now())}</div><button class="noprint" onclick="window.print()" style="margin-top:6px;padding:6px 12px;cursor:pointer">Yazdır / PDF Kaydet</button></div>
+  </div>
+  <div class="grid">
+    <div class="box"><small>İşletme Devir</small><b>${tl(o.idev)}</b></div>
+    <div class="box"><small>İşletme Gelir</small><b>${tl(o.gelir)}</b></div>
+    <div class="box"><small>İşletme Gider</small><b>${tl(o.gider)}</b></div>
+    <div class="box"><small>Kasa Bakiye</small><b>${tl(o.net)}</b></div>
+    <div class="box"><small>Demirbaş Net</small><b>${tl(o.dnet)}</b></div>
+    <div class="box"><small>Sabit Masraf Kalan</small><b>${tl(o.skal)}</b></div>
+    <div class="box"><small>Genel Nakit Kasa</small><b>${tl(o.genel)}</b></div>
+    <div class="box"><small>Yıl Durumu</small><b>${+yb().kapali?"Kapalı":"Açık"}</b></div>
+  </div>
+  <h2>Aylık Özet</h2>${rows(["Ay","Aidat","Sabit Gelir","Sabit Gider","Sabit Masraf Tahsilat"],ayRows)}
+  <h2>Daire Bazlı Aidat & Sabit Masraf</h2>${rows(["No","Sakin","Toplam Aidat","Kalan Fark","Sabit Masraf"],daireRows)}
+  <h2>Diğer Gelir / Gider & Demirbaş Hareketleri</h2>${rows(["Tarih","Kasa","Tür","Kategori","Açıklama","Tutar"],harRows.length?harRows:[["-","-","-","-","Kayıt yok",tl(0)]])}
+  <h2>Sabit Masraf Harcamaları</h2>${rows(["Tarih","Kalem","Kategori","Açıklama","Tutar"],shRows.length?shRows:[["-","-","-","Kayıt yok",tl(0)]])}
+  <script>window.onload=()=>setTimeout(()=>window.print(),250)</script></body></html>`;
+  const w=window.open("","_blank");
+  if(!w)return alert("Pop-up engellendi; tarayıcıdan izin verin.");
+  w.document.write(html);w.document.close();
 }
 
 function cubuk(baslik,a,b,ad1,ad2,c1,c2){
@@ -529,7 +588,7 @@ async function loglar(){
 }
 
 function durum(){
-  $("#m").innerHTML=cer("Bağlantı & Sistem Durumu","#14b8a6",`<p>URL: <b>${esc(get("url")||"-")}</b></p><p>Son Ping: <b>${lastPing}</b> · Backup: <b>${esc(sonYedek)}</b></p><button onclick="run(load)">Şimdi Test Et</button>`);
+  $("#m").innerHTML=cer("Bağlantı & Sistem Durumu","#14b8a6",`<p>HTML Versiyon: <b>${esc(APP_VERSION)}</b> · URL: <b>${esc(get("url")||"-")}</b></p><p>Son Ping: <b>${lastPing}</b> · Backup: <b>${esc(sonYedek)}</b></p><button onclick="run(load)">Şimdi Test Et</button>`);
 }
 
 function dbIslem(){
@@ -596,9 +655,9 @@ function draw(){
   const m=$("#m");
   if(tab==0){
     m.innerHTML=
-      cer("İşletme Kasası","#38bdf8",`<div class="g">${kutu("Önceki Yıldan Devir",o.idev,"#334155,#475569")}${kutu("Toplam Gelir",o.gelir,"#0e7490,#06b6d4")}${kutu("Toplam Gider",o.gider,"#b45309,#f97316")}${kutu("Kasa Bakiye",o.net,"#047857,#10b981","bakiye")}</div>`)+
-      cer("Demirbaş Kasası","#14b8a6",`<div class="g">${kutu("Devir",o.ddev,"#334155,#475569")}${kutu("Toplanan",o.dgel,"#0e7490,#06b6d4")}${kutu("Harcanan",o.dgid,"#b45309,#f97316")}${kutu("Demirbaş Net",o.dnet,"#0f766e,#14b8a6")}</div>`)+
-      cer("Sabit Masraf Kasası","#8b5cf6",`<div class="g">${kutu("Devir",o.sdev,"#334155,#475569")}${kutu("Toplam Gelir",o.sgel,"#0e7490,#06b6d4")}${kutu("Harcamalar",o.sgid,"#b45309,#f97316")}${kutu("Kalan",o.skal,"#5b21b6,#8b5cf6")}</div>`)+
+      cer("İşletme Kasası","#38bdf8",`<div class="g kasa-4">${kutu("Kasa Bakiye",o.net,"#047857,#10b981","bakiye")}${kutu("Önceki Yıldan Devir",o.idev,"#334155,#475569")}${kutu("Toplam Gelir",o.gelir,"#0e7490,#06b6d4")}${kutu("Toplam Gider",o.gider,"#b45309,#f97316")}</div>`)+
+      cer("Demirbaş Kasası","#14b8a6",`<div class="g kasa-4">${kutu("Demirbaş Net",o.dnet,"#0f766e,#14b8a6","bakiye")}${kutu("Devir",o.ddev,"#334155,#475569")}${kutu("Toplanan",o.dgel,"#0e7490,#06b6d4")}${kutu("Harcanan",o.dgid,"#b45309,#f97316")}</div>`)+
+      cer("Sabit Masraf Kasası","#8b5cf6",`<div class="g kasa-4">${kutu("Kalan",o.skal,"#5b21b6,#8b5cf6","bakiye")}${kutu("Devir",o.sdev,"#334155,#475569")}${kutu("Toplam Gelir",o.sgel,"#0e7490,#06b6d4")}${kutu("Harcamalar",o.sgid,"#b45309,#f97316")}</div>`)+
       cer("Fiziki Toplam Kasa","#10b981",`<div class="g">${kutu("İşletme + Demirbaş",o.genel,"#065f46,#10b981","bakiye")}</div>`)+
       cer("Son İşlemler","#64748b",sonTablo());
   }else if(tab==1){
@@ -612,7 +671,7 @@ function draw(){
   }else if(tab==5){
     m.innerHTML=cer(`Sabit Masraf Kasası (${n()} Daire)`,"#8b5cf6",`<div class="g" style="margin-bottom:10px">${kutu("Toplam Gelir",o.sgel,"#0e7490,#06b6d4")}${kutu("Harcanan",o.sgid,"#b45309,#f97316")}${kutu("Kalan",o.skal,"#5b21b6,#8b5cf6")}</div>`+matris("sabit_tahsilat",nolar(),"daire_no")+"<br>"+form("sabit_harcamalar",'<input name="kalem_adi" placeholder="Kalem / Ürün / Makine" required><input name="kategori" list="shkat" value="Makine / Ekipman">')+liste("sabit_harcamalar",r=>r.kalem_adi));
   }else if(tab==6){
-    m.innerHTML=cer("Raporlar & Grafikler","#38bdf8",`<div class="r" style="margin-bottom:8px"><button class="ok" onclick="indir()">CSV İndir</button><button class="ghost" onclick="navigator.clipboard.writeText(rapor())">Kopyala</button><button class="ghost" onclick="pasta=false;draw()">Çubuk</button><button class="pur" onclick="pasta=true;draw()">Pasta</button></div><pre>${esc(rapor())}</pre>`)+grafik();
+    m.innerHTML=cer("Raporlar & Grafikler","#38bdf8",`<div class="r" style="margin-bottom:8px"><button class="ok" onclick="pdfRapor()">PDF Rapor</button><button class="ghost" onclick="navigator.clipboard.writeText(raporMetin())">Özeti Kopyala</button><button class="${!pasta?"pur":"ghost"}" onclick="pasta=false;draw()">Çubuk</button><button class="${pasta?"pur":"ghost"}" onclick="pasta=true;draw()">Pasta</button></div>`)+grafik();
   }else{
     m.textContent="Yükleniyor...";run(loglar);
   }
