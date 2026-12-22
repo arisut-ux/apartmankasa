@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Apartman Kasa">
-<meta name="app-version" content="1.88">
+<meta name="app-version" content="1.89">
 <title>Apartman Kasa</title>
 <style>
 :root{
@@ -136,21 +136,23 @@ tr:hover td{background:rgba(56,189,248,.08)}
   *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
   body{background:#fff!important;color:#0f172a!important;margin:0!important}
   header,#m,#modalRoot,#pdfFrame{display:none!important}
-  #printArea{display:block!important;padding:14px;font-family:"Segoe UI",Arial,sans-serif;font-size:12px;color:#0f172a}
-  #printArea .hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #0f172a;padding-bottom:8px;margin-bottom:14px}
-  #printArea h1{margin:0;font-size:18px}
-  #printArea h2{margin:16px 0 6px;font-size:13px;border-left:4px solid #0284c7;padding-left:8px}
-  #printArea .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
-  #printArea .box{border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#f8fafc}
+  #printArea{display:block!important;padding:10px;font-family:"Segoe UI",Arial,sans-serif;font-size:11px;color:#0f172a}
+  #printArea .hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #0f172a;padding-bottom:8px;margin-bottom:12px}
+  #printArea h1{margin:0;font-size:17px}
+  #printArea h2{margin:14px 0 6px;font-size:12px;border-left:4px solid #0284c7;padding-left:8px}
+  #printArea .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+  #printArea .box{border:1px solid #cbd5e1;border-radius:8px;padding:7px;background:#f8fafc}
   #printArea .box small{display:block;color:#475569;font-weight:700;text-transform:uppercase;font-size:10px}
-  #printArea .box b{font-size:14px;margin-top:3px;display:block}
-  #printArea .pgrid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 14px}
+  #printArea .box b{font-size:13px;margin-top:2px;display:block}
+  #printArea .pgrid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 12px}
   #printArea .pbox{border:1px solid #cbd5e1;border-radius:8px;padding:8px;background:#fff;break-inside:avoid}
   #printArea .pbox h3{margin:0 0 6px;font-size:12px;color:#0f172a}
+  #printArea .matris-wrap{overflow-x:visible}
   #printArea table{width:100%;border-collapse:collapse;margin-bottom:10px}
-  #printArea th,#printArea td{border:1px solid #cbd5e1;padding:5px 7px;text-align:right;color:#0f172a;background:#fff;position:static}
-  #printArea th{background:#0f172a;color:#fff;font-size:11px}
+  #printArea th,#printArea td{border:1px solid #cbd5e1;padding:4px 6px;text-align:right;color:#0f172a;background:#fff;position:static}
+  #printArea th{background:#0f172a;color:#fff;font-size:10px}
   #printArea td:first-child,#printArea td:nth-child(2),#printArea th:first-child,#printArea th:nth-child(2){text-align:left}
+  #printArea table.matris th,#printArea table.matris td{padding:3px 4px;font-size:9px;white-space:nowrap}
 }
 </style>
 </head>
@@ -563,6 +565,22 @@ function pdfRapor(){
     const aid=f(D.aidatlar);
     return[d,esc(sakin),tl(aid),tl(bek-aid),tl(f(D.sabit_tahsilat))];
   });
+  const ayKisa=AY.map(a=>a.slice(0,3));
+  const aidatMatrisRows=nolar().map(d=>{
+    const sakin=(D.daireler||[]).find(x=>x.daire_no==d)?.sakin_adi||("D"+d);
+    let top=0;
+    const hucreler=AY.map((_,i)=>{
+      const v=top_((D.aidatlar||[]).filter(r=>r.daire_no==d&&r.ay==i+1));
+      top+=v;
+      return v>0?tl(v):"-";
+    });
+    return[`<b>D${d}</b> ${esc(sakin.slice(0,10))}`,...hucreler,`<b>${tl(top)}</b>`,tl(Math.max(0,bek-top))];
+  });
+  const ayTopCols=AY.map((_,i)=>tl(top_((D.aidatlar||[]).filter(r=>r.ay==i+1))));
+  const genAidTop=top_(daire(D.aidatlar));
+  aidatMatrisRows.push(["<b>TOPLAM</b>",...ayTopCols,`<b>${tl(genAidTop)}</b>`,tl(Math.max(0,bek*n()-genAidTop))]);
+  const aidatMatrisHtml=`<div class="matris-wrap"><table class="matris"><thead><tr>${["Daire",...ayKisa,"Toplam","Kalan"].map(x=>"<th>"+x+"</th>").join("")}</tr></thead><tbody>${aidatMatrisRows.map(r=>"<tr>"+r.map(x=>"<td>"+x+"</td>").join("")+"</tr>").join("")}</tbody></table></div>`;
+
   const harRows=(D.hareketler||[]).map(r=>[esc(trh(r.tarih)),esc(r.kasa_tipi),esc(r.hareket_tipi),esc(r.kategori),esc(r.aciklama||"-"),tl(r.tutar)]);
   const shRows=(D.sabit_harcamalar||[]).map(r=>[esc(trh(r.tarih)),esc(r.kalem_adi),esc(r.kategori||"-"),esc(r.aciklama||"-"),tl(r.tutar)]);
 
@@ -590,6 +608,7 @@ function pdfRapor(){
     </div>
     <h2>Aylık Özet</h2>${rows(["Ay","Aidat","Sabit Gelir","Sabit Gider","Sabit Masraf Tahsilat"],ayRows)}
     <h2>Daire Bazlı Aidat & Sabit Masraf</h2>${rows(["No","Sakin","Toplam Aidat","Kalan Fark","Sabit Masraf"],daireRows)}
+    <h2>Daire × Ay Aidat Ödeme Tablosu</h2>${aidatMatrisHtml}
     <h2>Diğer Gelir / Gider & Demirbaş Hareketleri</h2>${rows(["Tarih","Kasa","Tür","Kategori","Açıklama","Tutar"],harRows.length?harRows:[["-","-","-","-","Kayıt yok",tl(0)]])}
     <h2>Sabit Masraf Harcamaları</h2>${rows(["Tarih","Kalem","Kategori","Açıklama","Tutar"],shRows.length?shRows:[["-","-","-","Kayıt yok",tl(0)]])}
   `;
