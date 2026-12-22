@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Apartman Kasa">
-<meta name="app-version" content="1.96">
+<meta name="app-version" content="1.97">
 <title>Apartman Kasa</title>
 <style>
 :root{
@@ -27,18 +27,19 @@ header{
   display:flex;flex-direction:column;gap:8px
 }
 .r{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.ttl{
-  display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:10px;
-  background:linear-gradient(135deg,#0f172a,#172554);border:1px solid rgba(56,189,248,.45);
-  box-shadow:var(--glow);font-weight:800;letter-spacing:.4px;color:#f8fafc
+.top-bar{
+  display:grid;grid-template-columns:minmax(0,1.6fr) minmax(88px,.55fr) auto;gap:8px;align-items:center
 }
+.top-bar select{width:100%}
 #dur{
-  margin-left:auto;padding:6px 10px;border-radius:999px;font-size:12px;font-weight:700;
+  padding:8px 11px;border-radius:999px;font-size:12px;font-weight:700;
   background:rgba(16,185,129,.16);color:#6ee7b7;border:1px solid rgba(16,185,129,.45);
-  cursor:pointer;box-shadow:0 0 14px rgba(16,185,129,.2)
+  cursor:pointer;box-shadow:0 0 14px rgba(16,185,129,.2);white-space:nowrap
 }
 #dur.off{background:rgba(239,68,68,.18);color:#fca5a5;border-color:rgba(239,68,68,.5);box-shadow:0 0 14px rgba(239,68,68,.22)}
-nav{display:flex;overflow-x:auto;gap:6px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+nav{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px
+}
 button,select,input{
   font:inherit;border-radius:10px;border:1px solid var(--line);padding:9px 11px;
   background:var(--panel2);color:var(--txt);outline:none;transition:.15s ease;min-width:0
@@ -52,7 +53,11 @@ button{
 }
 button:hover{transform:translateY(-1px);filter:brightness(1.08)}
 button:active{transform:translateY(0)}
-nav button{background:var(--panel);border-color:var(--line);color:var(--muted);box-shadow:none}
+nav button{
+  background:var(--panel);border-color:var(--line);color:var(--muted);box-shadow:none;
+  white-space:normal;line-height:1.25;padding:8px 8px;font-size:12px;text-align:center;
+  display:flex;align-items:center;justify-content:center;min-height:42px
+}
 nav button.on{
   background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border-color:#7dd3fc;
   box-shadow:0 0 16px rgba(56,189,248,.35)
@@ -116,8 +121,9 @@ main{padding:12px;max-width:1600px;margin:0 auto}
 .badge-gider{background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.45)}
 
 @media (max-width:860px){
-  header .r:nth-child(2){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  header .r:nth-child(2) select{width:100%}
+  .top-bar{grid-template-columns:minmax(0,1.25fr) minmax(84px,.55fr) auto;gap:6px}
+  .action-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .action-bar button{width:100%;white-space:normal;padding:8px 6px;font-size:12px}
   .g.kasa-4{grid-template-columns:repeat(2,minmax(0,1fr))}
   .g.kasa-4 .c.bakiye{grid-column:1/-1;min-height:92px}
   .f{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}
@@ -125,6 +131,10 @@ main{padding:12px;max-width:1600px;margin:0 auto}
 @media (max-width:600px){
   main{padding:10px}
   .fr>.b{padding:11px}
+  .top-bar{grid-template-columns:minmax(0,1fr) 82px auto;gap:5px}
+  #dur{padding:8px 8px;font-size:11px}
+  nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  nav button{font-size:11px;padding:7px 5px;min-height:44px}
   .g,.g.kasa-4{grid-template-columns:minmax(0,1fr)}
   .f{grid-template-columns:minmax(0,1fr)}
   .f-submit button{width:100%}
@@ -151,9 +161,12 @@ tr:hover td{background:rgba(56,189,248,.08)}
 }
 .modal{
   width:min(520px,100%);background:var(--panel);border:1px solid var(--line-hi);
-  border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.75);padding:18px;display:grid;gap:10px
+  border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.75);padding:18px;display:grid;gap:10px;
+  max-height:90vh;overflow:auto
 }
 .modal label{display:grid;gap:4px;font-size:12px;color:var(--muted);font-weight:700}
+.modal-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:2px}
+.modal-tools button{white-space:normal;padding:9px 8px;font-size:12px}
 .modal-act{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:6px}
 .modal-note{font-size:12px;color:#93c5fd;min-height:18px}
 .sonuc-box{
@@ -200,22 +213,17 @@ tr:hover td{background:rgba(56,189,248,.08)}
 </datalist>
 
 <header>
-  <div class="r">
-    <span class="ttl">⚡ APARTMAN KASA YÖNETİMİ</span>
+  <div class="top-bar">
+    <select id="bs"></select>
+    <select id="ys"></select>
     <button id="dur" onclick="durum()">● Bağlantı Kontrol</button>
   </div>
-  <div class="r">
-    <select id="bs"></select>
-    <button class="ghost" onclick="yeniBina()">+ Bina</button>
-    <button class="ghost" onclick="binaDuzenle()">Binayı Yönet</button>
-    <select id="ys"></select>
+  <div class="r action-bar">
     <button class="teal" onclick="supabaseAyar()">☁️ Supabase</button>
     <button class="ghost" onclick="run(load)">🔄 Yenile</button>
-    <button onclick="run(yedek)">💾 Backup</button>
     <button class="ghost" onclick="ayarlarModal()">⚙️ Ayarlar</button>
     <button class="pur" onclick="devirModal()">⇄ Devir</button>
     <button class="warn" onclick="devret()">Yılı Kapat & Devret</button>
-    <button class="del" onclick="dbIslem()">🗄️ DB</button>
     <button class="del" onclick="cikis()">Çıkış</button>
   </div>
   <nav id="nv"></nav>
@@ -300,10 +308,11 @@ function logYaz(tur,bolum,detay){
   return api("islem_loglari","","POST",{zaman:now(),bina_id:bid||null,bina_adi:bina()?.ad||"",yil,tur,bolum,detay}).catch(()=>{});
 }
 
-function modal(title,fields,onSubmit,extraBtns=[]){
+function modal(title,fields,onSubmit,extraBtns=[],topTools=[]){
   const root=$("#modalRoot");
   root.innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><form class="modal" id="mf">
     <div style="font-weight:800;font-size:15px;color:#fff">${esc(title)}</div>
+    ${topTools.length?`<div class="modal-tools">${topTools.map((b,i)=>`<button type="button" class="${b.cls||"ghost"}" data-tb="${i}">${esc(b.label)}</button>`).join("")}</div>`:""}
     ${fields.map(f=>`<label>${esc(f.label)}<input name="${f.name}" type="${f.type||"text"}" ${f.step?`step="${f.step}"`:""} value="${esc(f.value??"")}" ${f.required?"required":""} ${f.readonly?"readonly":""}></label>`).join("")}
     <div class="modal-note" id="mnote"></div>
     <div class="modal-act">
@@ -312,6 +321,9 @@ function modal(title,fields,onSubmit,extraBtns=[]){
       <button class="ok" type="submit">Kaydet</button>
     </div>
   </form></div>`;
+  topTools.forEach((b,i)=>{
+    root.querySelector(`[data-tb="${i}"]`).onclick=()=>b.onClick($("#mf"),$("#mnote"));
+  });
   extraBtns.forEach((b,i)=>{
     root.querySelector(`[data-eb="${i}"]`).onclick=()=>b.onClick($("#mf"),$("#mnote"));
   });
@@ -331,7 +343,7 @@ async function run(f){try{await f()}catch(e){alert("Hata: "+e.message)}}
 
 async function load(){
   B=await api("binalar","?order=id");
-  if(!B.length){$("#m").innerHTML='<div class="fr" style="--k:#38bdf8"><h3>Bilgi</h3><div class="b">Bina yok. <b>+ Bina</b> ile ekleyin.</div></div>';return}
+  if(!B.length){$("#m").innerHTML='<div class="fr" style="--k:#38bdf8"><h3>Bilgi</h3><div class="b">Bina yok. <b>Ayarlar → + Bina</b> ile ekleyin.</div></div>';return}
   if(!B.some(b=>b.id==bid))bid=B[0].id;
   const q="?bina_id=eq."+bid,y=q+"&yil=eq."+yil;
   const T={
@@ -459,19 +471,25 @@ function sonTablo(){
 }
 
 function ayarlarModal(){
-  if(!acik())return;const b=yb();
+  const b=yb();
   modal(`${yil} Yıl Ayarları`,[
     {name:"varsayilan_aidat",label:"Aylık standart aidat (₺)",type:"number",step:"0.01",value:b.varsayilan_aidat??600,required:true},
     {name:"varsayilan_tahsilat",label:"Sabit masraf varsayılan tahsilat (₺)",type:"number",step:"0.01",value:sk().varsayilan_tahsilat??500,required:true},
     {name:"html_ver",label:"HTML Versiyon (meta)",value:APP_VERSION,readonly:true}
   ],async fd=>{
+    if(!acik())return;
     await run(async()=>{
       await upsert("yil_ayarlari","bina_id,yil",{bina_id:bid,yil,isletme_devir:+b.isletme_devir||0,demirbas_devir:0,varsayilan_aidat:num(fd.varsayilan_aidat),kapali:+b.kapali||0});
       await upsert("sabit_kasa_ayar","bina_id,yil",{bina_id:bid,yil,devir_bakiye:+sk().devir_bakiye||0,varsayilan_tahsilat:num(fd.varsayilan_tahsilat)});
       await logYaz("AYAR","Yıl Ayarları",`Aidat=${tl(num(fd.varsayilan_aidat))}, Sabit=${tl(num(fd.varsayilan_tahsilat))}`);
       await load();
     });
-  });
+  },[], [
+    {label:"+ Bina",cls:"ghost",onClick:()=>{closeModal();yeniBina()}},
+    {label:"Binayı Yönet",cls:"ghost",onClick:()=>{closeModal();binaDuzenle()}},
+    {label:"Backup",cls:"ok",onClick:()=>{closeModal();run(yedek)}},
+    {label:"DB",cls:"del",onClick:()=>{closeModal();dbIslem()}}
+  ]);
 }
 
 async function oncekiYildanCek(formEl,noteEl){
