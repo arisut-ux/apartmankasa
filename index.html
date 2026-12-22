@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Apartman Kasa">
-<meta name="app-version" content="1.92">
+<meta name="app-version" content="1.94">
 <title>Apartman Kasa</title>
 <style>
 :root{
@@ -130,6 +130,12 @@ tr:hover td{background:rgba(56,189,248,.08)}
 .modal label{display:grid;gap:4px;font-size:12px;color:var(--muted);font-weight:700}
 .modal-act{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:6px}
 .modal-note{font-size:12px;color:#93c5fd;min-height:18px}
+.sonuc-box{
+  margin-top:12px;padding:12px;border-radius:12px;border:1px solid var(--line);
+  background:#090e1c;white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;font-size:12px
+}
+.sonuc-ok{border-color:rgba(16,185,129,.6);color:#6ee7b7}
+.sonuc-err{border-color:rgba(239,68,68,.7);color:#fca5a5}
 
 #printArea{display:none}
 @media print{
@@ -218,11 +224,11 @@ const SIRA=Object.keys(TBL).reverse();
 const SIL_SIRA=[
   "aidatlar","sabit_tahsilat","rutin_giderler","sabit_gelirler",
   "hareketler","sabit_harcamalar","sabit_gider_kalemleri","sabit_gelir_kalemleri",
-  "yil_ayarlari","sabit_kasa_ayar","daireler","binalar","islem_loglari"
+  "yil_ayarlari","sabit_kasa_ayar","daireler","islem_loglari","binalar"
 ];
 const CDN="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/";
 
-let B=[],bid,yil=new Date().getFullYear(),tab=0,D={},hizli=false,pasta=false,lt="TÜMÜ",la="",sonYedek="Henüz alınmadı",lastPing="-";
+let B=[],bid,yil=new Date().getFullYear(),tab=0,D={},hizli=false,pasta=false,lt="TÜMÜ",la="",sonYedek="Henüz alınmadı",lastPing="-",sonSilmeRaporu="";
 const $=s=>document.querySelector(s),get=k=>localStorage.getItem(k)||"";
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
 const tl=v=>(+v||0).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₺";
@@ -230,7 +236,11 @@ const num=v=>+String(v??"").replace(/\s+/g,"").replace(",",".");
 const top_=a=>a.reduce((s,r)=>s+(+r.tutar||0),0);
 const now=()=>new Date().toLocaleString("sv-SE");
 const trh=s=>String(s||"").replace(/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d:\d\d).*/,"$3.$2.$1 $4");
-const indirDosya=(ad,veri,tip)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([veri],{type:tip}));a.download=ad;a.click()};
+const indirDosya=(ad,veri,tip)=>{
+  const url=URL.createObjectURL(new Blob([veri],{type:tip}));
+  const a=document.createElement("a");a.href=url;a.download=ad;a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+};
 
 function setDur(ok,txt){
   const d=$("#dur");
@@ -247,7 +257,7 @@ async function api(t,q="",method="GET",body,pref="return=representation"){
       headers:{apikey:get("key"),Authorization:"Bearer "+get("key"),"Content-Type":"application/json",Prefer:pref}
     });
     const x=await r.text();
-    if(!r.ok)throw Error(`${t}: ${x}`);
+    if(!r.ok)throw Error(`${t} (HTTP ${r.status}): ${x}`);
     lastPing=new Date().toLocaleTimeString("tr-TR");
     setDur(true,lastPing);
     return x?JSON.parse(x):[];
@@ -654,7 +664,7 @@ function grafik(){
     +cer("Kasalar Dağılımı","#38bdf8",k.map(([l,v,r])=>`<div><small>${esc(l)}: <b style="color:${r}">${tl(v)}</b></small><div class="bar-wrap"><div class="bar-fill" style="width:${Math.abs(v)/m*100}%;background:${v<0?"#ef4444":r}"></div></div></div>`).join(""));
 }
 
-async function yedek(){
+async function yedek(sessizLog=false){
   if(!window.initSqlJs)await new Promise((ok,no)=>{const s=document.createElement("script");s.src=CDN+"sql-wasm.js";s.onload=ok;s.onerror=()=>no(Error("SQLite indirilemedi"));document.head.append(s)});
   const SQL=await initSqlJs({locateFile:f=>CDN+f}),db=new SQL.Database();
   for(const[t,sema]of Object.entries(TBL)){
@@ -666,7 +676,7 @@ async function yedek(){
   const veri=db.export(),ad=`apartman_kasa_${now().replace(" ","_").replace(/:/g,"-")}.db`;db.close();
   sonYedek="Yerel backup alındı ("+now().slice(11)+")";
   indirDosya(ad,veri,"application/octet-stream");
-  await logYaz("YEDEK","Yerel Backup",ad);
+  if(!sessizLog)await logYaz("YEDEK","Yerel Backup",ad);
 }
 
 async function loglar(){
@@ -681,13 +691,18 @@ function durum(){
 }
 
 function dbIslem(){
+  const raporHtml=sonSilmeRaporu
+    ?`<div class="sonuc-box ${sonSilmeRaporu.startsWith("BAŞARILI")?"sonuc-ok":"sonuc-err"}">${esc(sonSilmeRaporu)}</div>`
+    :"";
   $("#m").innerHTML=cer("VERİTABANI İŞLEMLERİ","#ef4444",`
     <p>Yedekten geri yükle (.db): <input type="file" accept=".db" onchange="const f=this.files[0];this.value='';if(f)run(()=>geriYukle(f))"></p>
     <div class="r" style="margin-top:8px">
       <button class="warn" onclick="yilSil(true)">${yil} Yılını Sil (Devri ${yil+1}'e Aktar)</button>
       <button class="ghost" onclick="yilSil(false)">${yil} Yılını Sil (Devir Aktarma)</button>
-      <button class="del" onclick="dbSil()">Komple DB Sil</button>
+      <button class="del" onclick="dbSil(false)">Komple DB Sil (Yedeksiz Hızlı)</button>
+      <button class="del" onclick="dbSil(true)">Komple DB Sil + Backup</button>
     </div>
+    ${raporHtml}
   `);
 }
 
@@ -706,13 +721,24 @@ async function silmeDogrula(tablolar,filtreFn){
   return detay;
 }
 
+async function bosaltTablo(t){
+  if(t=="binalar"){
+    try{await bosalt(t,"id=gte.0");return}catch(_){}
+    try{await bosalt(t,"id=not.is.null");return}catch(_){}
+    const rows=await api(t,"?select=id&limit=1000");
+    for(const r of rows)await bosalt(t,`id=eq.${r.id}`);
+    return;
+  }
+  const col=t=="islem_loglari"?"id":"bina_id";
+  await bosalt(t,`${col}=gte.0`);
+}
+
 async function hepsiniSilDetayli(){
   const rapor=[];
   for(const t of SIL_SIRA){
-    const col=(t=="binalar"||t=="islem_loglari")?"id":"bina_id";
     try{
-      await bosalt(t,`${col}=gte.0`);
-      rapor.push(`${t}: silme isteği OK`);
+      await bosaltTablo(t);
+      rapor.push(`${t}: DELETE OK`);
     }catch(e){
       rapor.push(`${t}: HATA -> ${e.message}`);
     }
@@ -726,10 +752,9 @@ function yilSil(devirAktar){
     :`${bina().ad} - ${yil} yılına ait TÜM kayıtlar (devir dahil) silinecek. ${yil+1} devri etkilenmez. Devam?`;
   if(!confirm(msg))return;
   (async()=>{
-    let yedekNot="Yedek alındı.";
-    try{await yedek()}catch(e){
+    let yedekNot="Yedek atlandı.";
+    try{await yedek(true);yedekNot="Yedek alındı.";await new Promise(r=>setTimeout(r,200))}catch(e){
       yedekNot="Yedek alınamadı: "+e.message;
-      if(!confirm(yedekNot+"\nYine de silinsin mi?"))return;
     }
     const o=ozet(),va=+yb().varsayilan_aidat||600,vt=+sk().varsayilan_tahsilat||500;
     if(devirAktar){
@@ -740,46 +765,44 @@ function yilSil(devirAktar){
     const yilTablolari=["aidatlar","sabit_tahsilat","rutin_giderler","sabit_gelirler","hareketler","sabit_harcamalar","yil_ayarlari","sabit_kasa_ayar"];
     const silRapor=[];
     for(const t of yilTablolari){
-      try{await bosalt(t,f);silRapor.push(`${t}: OK`)}catch(e){silRapor.push(`${t}: HATA -> ${e.message}`)}
+      try{await bosalt(t,f);silRapor.push(`${t}: DELETE OK`)}catch(e){silRapor.push(`${t}: HATA -> ${e.message}`)}
     }
     const dogrula=await silmeDogrula(yilTablolari,()=>`?${f}&select=bina_id&limit=1000`);
     const sorun=dogrula.filter(x=>x.kalan!==0);
+    const basarili=!sorun.length && !silRapor.some(x=>x.includes("HATA"));
+    sonSilmeRaporu=(basarili?"BAŞARILI":"BAŞARISIZ")+` (${yil} Yıl Silme · ${yedekNot})\n`
+      +silRapor.join("\n")+"\n\nDoğrulama:\n"
+      +dogrula.map(x=>x.kalan<0?`${x.tablo}: kontrol hatası (${x.hata})`:`${x.tablo}: ${x.kalan} kalan`).join("\n");
     try{await load()}catch(_){}
-    if(!sorun.length && !silRapor.some(x=>x.includes("HATA"))){
-      await logYaz("SİL","Yıl Bazlı Silme",`${yil} silindi ve doğrulandı`);
-      alert(`${yil} YIL SİLME BAŞARILI\n${yedekNot}\n0 kayıt kaldı.`);
-    }else{
-      alert(`${yil} YIL SİLME BAŞARISIZ / EKSİK\n${yedekNot}\n\n${silRapor.join("\n")}\n\nDoğrulama:\n${dogrula.map(x=>x.kalan<0?`${x.tablo}: kontrol hatası (${x.hata})`:`${x.tablo}: ${x.kalan} kalan`).join("\n")}`);
-    }
+    if(basarili){await logYaz("SİL","Yıl Bazlı Silme",`${yil} silindi ve doğrulandı`)}
+    dbIslem();
+    setTimeout(()=>alert(sonSilmeRaporu),50);
   })();
 }
 
 async function bosalt(t,f){await api(t,"?"+f,"DELETE",undefined,"return=minimal")}
 async function hepsiniSil(){
-  for(const t of SIL_SIRA){
-    const col=(t=="binalar"||t=="islem_loglari")?"id":"bina_id";
-    await bosalt(t,`${col}=gte.0`);
-  }
+  for(const t of SIL_SIRA)await bosaltTablo(t);
 }
-function dbSil(){
-  if(!confirm("Supabase'deki TÜM veriler silinecek. Emin misiniz?"))return;
+function dbSil(yedekAl=false){
+  if(!confirm("Supabase'deki TÜM veriler (binalar dahil) silinecek. Emin misiniz?"))return;
   (async()=>{
-    let yedekNot="Yedek alındı.";
-    try{await yedek()}catch(e){
-      yedekNot="Yedek alınamadı: "+e.message;
-      if(!confirm(yedekNot+"\nYine de silinsin mi?"))return;
+    let yedekNot="Yedek atlandı.";
+    if(yedekAl){
+      try{await yedek(true);yedekNot="Yedek alındı.";await new Promise(r=>setTimeout(r,200))}
+      catch(e){yedekNot="Yedek alınamadı: "+e.message}
     }
     const silRapor=await hepsiniSilDetayli();
     const dogrula=await silmeDogrula(SIL_SIRA);
     const sorun=dogrula.filter(x=>x.kalan!==0);
-    const ozetSatir=dogrula.map(x=>x.kalan<0?`${x.tablo}: kontrol hatası (${x.hata})`:`${x.tablo}: ${x.kalan} kalan`).join("\n");
-    bid=undefined;D={};
+    const basarili=!sorun.length && !silRapor.some(x=>x.includes("HATA"));
+    sonSilmeRaporu=(basarili?"BAŞARILI":"BAŞARISIZ")+` (Komple DB Sil · ${yedekNot})\n`
+      +silRapor.join("\n")+"\n\nDoğrulama:\n"
+      +dogrula.map(x=>x.kalan<0?`${x.tablo}: kontrol hatası (${x.hata})`:`${x.tablo}: ${x.kalan} kalan`).join("\n");
+    bid=undefined;D={};B=[];
     try{await load()}catch(_){}
-    if(!sorun.length && !silRapor.some(x=>x.includes("HATA"))){
-      alert(`SİLME BAŞARILI\n${yedekNot}\nTüm tablolar doğrulandı (0 kayıt kaldı).`);
-    }else{
-      alert(`SİLME BAŞARISIZ / EKSİK\n${yedekNot}\n\nİstek Özeti:\n${silRapor.join("\n")}\n\nDoğrulama:\n${ozetSatir}`);
-    }
+    dbIslem();
+    setTimeout(()=>alert(sonSilmeRaporu),50);
   })();
 }
 async function geriYukle(dosya){
@@ -788,7 +811,7 @@ async function geriYukle(dosya){
   for(const t of SIRA){const s=db.prepare("SELECT * FROM "+t),a=[];while(s.step())a.push(s.getAsObject());s.free();veri[t]=a}db.close();
   if(!veri.binalar?.length)throw Error("Yedekte bina yok.");
   if(!confirm(`${dosya.name} geri yüklenecek. Mevcut veriler silinsin mi?`))return;
-  await yedek();await hepsiniSil();const map={};
+  await yedek(true);await hepsiniSil();const map={};
   const hazir=a=>a.map(r=>{const o={...r};delete o.id;return o});
   for(const b of veri.binalar){const[n2]=await api("binalar","","POST",hazir([b])[0]);map[b.id]=n2.id}
   for(const t of [...SIRA].reverse().slice(1)){const a=(veri[t]||[]).map(r=>({...r,bina_id:map[r.bina_id]??r.bina_id}));for(let i=0;i<a.length;i+=500)await api(t,"","POST",hazir(a.slice(i,i+500)),"return=minimal")}
@@ -799,7 +822,7 @@ function cikis(){
   run(async()=>{
     await logYaz("UYGULAMA","Çıkış","Güvenli Çıkış");
     let s="Backup atlandı";
-    try{await yedek();s="Yerel SQLite backup alındı."}catch(e){s="Backup hatası: "+e.message}
+    try{await yedek(true);s="Yerel SQLite backup alındı."}catch(e){s="Backup hatası: "+e.message}
     document.body.innerHTML=`<div style="padding:32px;color:#e6edf7"><h3>Çıkış yapıldı</h3><p>${esc(s)}</p></div>`;
   });
 }
