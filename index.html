@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Apartman Kasa">
-<meta name="app-version" content="1.91">
+<meta name="app-version" content="1.92">
 <title>Apartman Kasa</title>
 <style>
 :root{
@@ -692,14 +692,32 @@ function dbIslem(){
 }
 
 async function silmeDogrula(tablolar,filtreFn){
-  const kalanlar=[];
+  const detay=[];
   for(const t of tablolar){
     const col=(t=="binalar"||t=="islem_loglari")?"id":"bina_id";
     const q=filtreFn?filtreFn(t):`?select=${col}&limit=1000`;
-    const rows=await api(t,q);
-    if(rows.length)kalanlar.push(`${t}: ${rows.length} kayıt`);
+    try{
+      const rows=await api(t,q);
+      detay.push({tablo:t,kalan:rows.length,hata:""});
+    }catch(e){
+      detay.push({tablo:t,kalan:-1,hata:e.message});
+    }
   }
-  return kalanlar;
+  return detay;
+}
+
+async function hepsiniSilDetayli(){
+  const rapor=[];
+  for(const t of SIL_SIRA){
+    const col=(t=="binalar"||t=="islem_loglari")?"id":"bina_id";
+    try{
+      await bosalt(t,`${col}=gte.0`);
+      rapor.push(`${t}: silme isteği OK`);
+    }catch(e){
+      rapor.push(`${t}: HATA -> ${e.message}`);
+    }
+  }
+  return rapor;
 }
 
 function yilSil(devirAktar){
@@ -707,8 +725,12 @@ function yilSil(devirAktar){
     ?`${bina().ad} - ${yil} yılının kapanış devri ${yil+1}'e aktarılacak, ardından ${yil} verileri silinecek. Devam?`
     :`${bina().ad} - ${yil} yılına ait TÜM kayıtlar (devir dahil) silinecek. ${yil+1} devri etkilenmez. Devam?`;
   if(!confirm(msg))return;
-  run(async()=>{
-    try{await yedek()}catch(e){if(!confirm("Yedek alınamadı ("+e.message+"). Yine de silinsin mi?"))return}
+  (async()=>{
+    let yedekNot="Yedek alındı.";
+    try{await yedek()}catch(e){
+      yedekNot="Yedek alınamadı: "+e.message;
+      if(!confirm(yedekNot+"\nYine de silinsin mi?"))return;
+    }
     const o=ozet(),va=+yb().varsayilan_aidat||600,vt=+sk().varsayilan_tahsilat||500;
     if(devirAktar){
       await upsert("yil_ayarlari","bina_id,yil",{bina_id:bid,yil:yil+1,isletme_devir:o.net,demirbas_devir:o.dnet,varsayilan_aidat:va,kapali:0});
@@ -716,18 +738,20 @@ function yilSil(devirAktar){
     }
     const f=`bina_id=eq.${bid}&yil=eq.${yil}`;
     const yilTablolari=["aidatlar","sabit_tahsilat","rutin_giderler","sabit_gelirler","hareketler","sabit_harcamalar","yil_ayarlari","sabit_kasa_ayar"];
+    const silRapor=[];
     for(const t of yilTablolari){
-      await bosalt(t,f);
+      try{await bosalt(t,f);silRapor.push(`${t}: OK`)}catch(e){silRapor.push(`${t}: HATA -> ${e.message}`)}
     }
-    const kalan=await silmeDogrula(yilTablolari,()=>`?${f}&select=bina_id&limit=1000`);
-    if(kalan.length){
-      alert("Silme tamamlanamadı! Kalan kayıtlar:\n"+kalan.join("\n"));
+    const dogrula=await silmeDogrula(yilTablolari,()=>`?${f}&select=bina_id&limit=1000`);
+    const sorun=dogrula.filter(x=>x.kalan!==0);
+    try{await load()}catch(_){}
+    if(!sorun.length && !silRapor.some(x=>x.includes("HATA"))){
+      await logYaz("SİL","Yıl Bazlı Silme",`${yil} silindi ve doğrulandı`);
+      alert(`${yil} YIL SİLME BAŞARILI\n${yedekNot}\n0 kayıt kaldı.`);
     }else{
-      await logYaz("SİL","Yıl Bazlı Silme",`${yil} silindi ve doğrulandı (Devir aktarım: ${devirAktar?"EVET":"HAYIR"})`);
-      alert(`${yil} yılı silme başarılı: 0 kayıt kaldı (doğrulandı).`);
+      alert(`${yil} YIL SİLME BAŞARISIZ / EKSİK\n${yedekNot}\n\n${silRapor.join("\n")}\n\nDoğrulama:\n${dogrula.map(x=>x.kalan<0?`${x.tablo}: kontrol hatası (${x.hata})`:`${x.tablo}: ${x.kalan} kalan`).join("\n")}`);
     }
-    await load();
-  });
+  })();
 }
 
 async function bosalt(t,f){await api(t,"?"+f,"DELETE",undefined,"return=minimal")}
@@ -739,18 +763,24 @@ async function hepsiniSil(){
 }
 function dbSil(){
   if(!confirm("Supabase'deki TÜM veriler silinecek. Emin misiniz?"))return;
-  run(async()=>{
-    try{await yedek()}catch(e){if(!confirm("Yedek alınamadı ("+e.message+"). Yine de silinsin mi?"))return}
-    await hepsiniSil();
-    const kalan=await silmeDogrula(SIL_SIRA);
-    if(kalan.length){
-      alert("Silme başarısız veya eksik! Supabase'de hala veri var (RLS DELETE iznini kontrol edin):\n\n"+kalan.join("\n"));
-    }else{
-      alert("Silme başarılı: Tüm tablolar doğrulandı, 0 kayıt kaldı.");
+  (async()=>{
+    let yedekNot="Yedek alındı.";
+    try{await yedek()}catch(e){
+      yedekNot="Yedek alınamadı: "+e.message;
+      if(!confirm(yedekNot+"\nYine de silinsin mi?"))return;
     }
+    const silRapor=await hepsiniSilDetayli();
+    const dogrula=await silmeDogrula(SIL_SIRA);
+    const sorun=dogrula.filter(x=>x.kalan!==0);
+    const ozetSatir=dogrula.map(x=>x.kalan<0?`${x.tablo}: kontrol hatası (${x.hata})`:`${x.tablo}: ${x.kalan} kalan`).join("\n");
     bid=undefined;D={};
-    await load();
-  });
+    try{await load()}catch(_){}
+    if(!sorun.length && !silRapor.some(x=>x.includes("HATA"))){
+      alert(`SİLME BAŞARILI\n${yedekNot}\nTüm tablolar doğrulandı (0 kayıt kaldı).`);
+    }else{
+      alert(`SİLME BAŞARISIZ / EKSİK\n${yedekNot}\n\nİstek Özeti:\n${silRapor.join("\n")}\n\nDoğrulama:\n${ozetSatir}`);
+    }
+  })();
 }
 async function geriYukle(dosya){
   if(!window.initSqlJs)await new Promise((ok,no)=>{const s=document.createElement("script");s.src=CDN+"sql-wasm.js";s.onload=ok;s.onerror=()=>no(Error("SQLite indirilemedi"));document.head.append(s)});
