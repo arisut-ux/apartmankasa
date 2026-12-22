@@ -392,7 +392,7 @@ function acik(){if(+yb().kapali){alert("Bu yıl kapatıldığı için düzenlene
 function matris(t,cols,key){
   const rows=AY.map((a,i)=>{let s=0;return[
     a,
-    ...cols.map((c,j)=>{const r=(D[t]||[]).find(r=>r.ay==i+1&&r[key]==c);s+=+r?.tutar||0;return`<div onclick="hucre('${t}',${i+1},${j})">${r&&+r.tutar?tl(r.tutar):"-"}</div>`}),
+    ...cols.map((c,j)=>{const r=(D[t]||[]).find(r=>r.ay==i+1&&r[key]==c);s+=+r?.tutar||0;return`<div onclick="hucre('${t}',${i+1},${j})">${r&&r.tutar!=null?tl(r.tutar):"-"}</div>`}),
     tl(s)
   ]});
   const tp=cols.map(c=>top_((D[t]||[]).filter(r=>r[key]==c)));
@@ -431,502 +431,465 @@ function form(t,extraFields,btnLabel="Kaydet"){
     <div class="f-submit"><button class="ok">${esc(btnLabel)}</button></div>
   </form>`;
 }
-const liste=(t,ad)=>table(["Tarih","Kayıt","Açıklama","Tutar",""],(D[t]||[]).map(r=>[esc(trh(r.tarih)),ad(r),esc(r.aciklama||"-"),tl(r.tutar),`<button class="ghost" onclick="duzenle('${t}',${+r.id})">Düzenle</button> <button class="del" onclick="sil('${t}',${+r.id})">Sil</button>`]));
 
-async function ekle(e,t){
+function ekle(e,t){
   e.preventDefault();if(!acik())return;
-  const o=Object.fromEntries(new FormData(e.target));o.tutar=num(o.tutar);if(!(o.tutar>0))return alert("Geçerli pozitif tutar girin.");
-  o.kategori=o.kategori||(t=="hareketler"?"Diğer":"Sabit Masraf");
-  const payload=t=="hareketler"?{...o,kasa_tipi:"ISLETME"}:o;
-  await run(async()=>{
-    await api(t,"","POST",{...payload,bina_id:bid,yil,tarih:o.tarih?o.tarih.replace("T"," "):now()});
-    await logYaz("EKLE",t,`${o.kategori} | ${tl(o.tutar)} - ${o.aciklama||""}`);
+  const f=Object.fromEntries(new FormData(e.target)),tutar=num(f.tutar);
+  if(!(tutar>0))return alert("Pozitif tutar girin.");
+  const tarih=(f.tarih||nowLocalInput()).replace("T"," ");
+  const kayit=t=="hareketler"
+    ?{bina_id:bid,yil,tarih,kasa_tipi:"ISLETME",hareket_tipi:f.hareket_tipi||"GIDER",kategori:f.kategori?.trim()||"Diğer",aciklama:f.aciklama?.trim()||f.kategori?.trim()||"Diğer Gelir/Gider",tutar}
+    :{bina_id:bid,yil,tarih,kalem_adi:f.kalem_adi.trim(),kategori:f.kategori?.trim()||"Sabit Masraf",aciklama:f.aciklama?.trim()||"",tutar};
+  run(async()=>{await api(t,"","POST",kayit);await logYaz("EKLE",t=="hareketler"?"Diğer Gelir/Gider":"Sabit Masraf Harcama",`${kayit.aciklama||kayit.kalem_adi}: ${tl(tutar)}`);await load()});
+}
+
+function kayitDuzenle(t,id){
+  if(!acik())return;
+  const r=(D[t]||[]).find(x=>x.id==id);if(!r)return;
+  const flds=t=="hareketler"
+    ?[{name:"tarih",label:"Tarih / Saat",value:r.tarih},{name:"kategori",label:"Kategori",value:r.kategori},{name:"aciklama",label:"Açıklama",value:r.aciklama},{name:"tutar",label:"Tutar",type:"number",step:"0.01",value:r.tutar,required:true}]
+    :[{name:"tarih",label:"Tarih / Saat",value:r.tarih},{name:"kalem_adi",label:"Kalem",value:r.kalem_adi,required:true},{name:"kategori",label:"Kategori",value:r.kategori},{name:"aciklama",label:"Açıklama",value:r.aciklama},{name:"tutar",label:"Tutar",type:"number",step:"0.01",value:r.tutar,required:true}];
+  modal("Kaydı Düzenle",flds,async fd=>{
+    const tutar=num(fd.tutar);if(!(tutar>0))return alert("Pozitif tutar girin.");
+    const upd=t=="hareketler"?{tarih:fd.tarih,kategori:fd.kategori,aciklama:fd.aciklama,tutar}:{tarih:fd.tarih,kalem_adi:fd.kalem_adi,kategori:fd.kategori,aciklama:fd.aciklama,tutar};
+    await api(t,"?id=eq."+id,"PATCH",upd);await logYaz("GÜNCELLE",t,`ID:${id} güncellendi (${tl(tutar)})`);await load();
+  });
+}
+
+const sil=(t,id)=>acik()&&confirm("Kayıt silinsin mi?")&&run(async()=>{await api(t,"?id=eq."+id,"DELETE");await logYaz("SİL",t,`ID:${id} silindi`);await load()});
+
+function yeniKalem(t){
+  modal("Yeni Kalem Ekle",[{name:"ad",label:"Kalem Adı",required:true}],async fd=>{
+    await api(t,"","POST",{bina_id:bid,kalem_adi:fd.ad.trim()});
+    await logYaz("EKLE",t,fd.ad.trim());
     await load();
   });
 }
 
-function duzenle(t,id){
-  if(!acik())return;const r=(D[t]||[]).find(x=>x.id==id);if(!r)return;
-  modal("Tutar Güncelle",[{name:"tutar",label:"Yeni Tutar (₺)",type:"number",step:"0.01",value:r.tutar,required:true}],async fd=>{
-    const tutar=num(fd.tutar);if(!(tutar>0))return alert("Geçerli pozitif tutar girin.");
-    await run(async()=>{await api(t,"?id=eq."+id,"PATCH",{tutar});await logYaz("GÜNCELLE",t,`ID:${id} -> ${tl(tutar)}`);await load()});
-  });
+function islemler(){
+  const a=[],add=(p,t,k,tp,kt,ac,tu)=>a.push({p,t:t||yil+"-01-01",k,tp,kt,ac,tu:+tu||0});
+  (D.sabit_harcamalar||[]).forEach(r=>add(3,r.tarih,"SABİT MASRAF","GİDER",r.kategori,r.kalem_adi+(r.aciklama?" - "+r.aciklama:""),r.tutar));
+  daire(D.sabit_tahsilat).filter(r=>r.tutar>0).forEach(r=>add(3,r.odeme_tarihi,"SABİT MASRAF","GELİR","Sabit Tahsilat",`D${r.daire_no} ${AY[r.ay-1]}`,r.tutar));
+  (D.rutin_giderler||[]).filter(r=>r.tutar>0).forEach(r=>add(2,r.tarih,"SABİT GİDER","GİDER",r.kategori,`${AY[r.ay-1]} ${r.kategori}`,r.tutar));
+  daire(D.aidatlar).filter(r=>r.tutar>0).forEach(r=>add(1,r.odeme_tarihi,"AİDAT","GELİR","Aidat",`D${r.daire_no} ${AY[r.ay-1]}`,r.tutar));
+  (D.sabit_gelirler||[]).filter(r=>r.tutar>0).forEach(r=>add(1,r.tarih,"SABİT GELİR","GELİR",r.kategori,`${AY[r.ay-1]} ${r.kategori}`,r.tutar));
+  (D.hareketler||[]).forEach(r=>add(0,r.tarih,"ANA KASA",r.hareket_tipi=="GELIR"?"GELİR":"GİDER",r.kategori,r.aciklama,r.tutar));
+  return a.sort((x,y)=>y.p-x.p||y.t.localeCompare(x.t));
 }
 
-function sil(t,id){
-  if(!acik()||!confirm("Kayıt silinsin mi?"))return;
-  run(async()=>{await api(t,"?id=eq."+id,"DELETE");await logYaz("SİL",t,`ID:${id} silindi`);await load()});
+function tabloAra(s){
+  const f=s.toLowerCase();
+  $("#m table tbody")?.querySelectorAll("tr").forEach(tr=>tr.style.display=tr.textContent.toLowerCase().includes(f)?"":"none");
 }
 
-function sonTablo(){
-  const a=[],ay=r=>AY[r.ay-1]+" "+yil;
-  const ek=(p,kasa,tip,l,kat,ac,tk)=>(l||[]).forEach(r=>(p==0||(p==3&&tip=="GİDER")||+r.tutar>0)&&a.push({p,kasa,tip,kat:kat(r),ac:ac(r),t:r[tk]||`${yil}-${String(r.ay||1).padStart(2,"0")}-01 00:00:00`,v:+r.tutar||0}));
-  ek(3,"SABİT MASRAF","GİDER",D.sabit_harcamalar,r=>r.kategori||"Sabit Harcama",r=>r.kalem_adi+(r.aciklama?" - "+r.aciklama:""),"tarih");
-  ek(3,"SABİT MASRAF","GELİR",daire(D.sabit_tahsilat),()=>"Sabit Masraf Tahsilat",r=>`Daire ${r.daire_no} - ${ay(r)}`,"odeme_tarihi");
-  ek(2,"SABİT GİDER","GİDER",D.rutin_giderler,r=>r.kategori,r=>`${ay(r)} - ${r.kategori}`,"tarih");
-  ek(1,"AİDAT","GELİR",daire(D.aidatlar),()=>"Aidat Tahsilatı",r=>`Daire ${r.daire_no} - ${ay(r)}`,"odeme_tarihi");
-  ek(1,"SABİT GELİR","GELİR",D.sabit_gelirler,r=>r.kategori,r=>`${ay(r)} - ${r.kategori}`,"tarih");
-  (D.hareketler||[]).forEach(r=>a.push({p:0,kasa:"ANA KASA",tip:r.hareket_tipi,kat:r.kategori,ac:r.aciklama,t:r.tarih||"",v:+r.tutar||0}));
-  a.sort((x,y)=>y.p-x.p||y.t.localeCompare(x.t));
-  return table(["Tarih / Saat","Kasa","Tür","Kategori","Açıklama","Tutar (₺)"],a.slice(0,100).map(r=>[esc(trh(r.t)),esc(r.kasa),esc(r.tip),esc(r.kat),esc(r.ac),tl(r.v)]));
+function grafik(){
+  const o=ozet(),ay=t=>AY.map((_,i)=>top_((D[t]||[]).filter(r=>r.ay==i+1))),m=Math.max(...ay("aidatlar"),...ay("rutin_giderler"),1);
+  if(pasta){
+    const pie=(t,a)=>{
+      const s=a.reduce((x,y)=>x+y[1],0)||1;let p=0;
+      const g=a.map(([l,v,c])=>{const d=v/s*360,x=`${c} ${p}deg ${p+d}deg`;p+=d;return x}).join();
+      return `<div class="fr" style="--k:${a[0][2]}"><h3>${t} (${tl(s)})</h3><div class="b r" style="gap:18px"><div style="width:155px;height:155px;border-radius:50%;background:conic-gradient(${g});box-shadow:0 0 24px rgba(0,0,0,.6)"></div><div>${a.map(([l,v,c])=>`<div style="margin:4px 0"><b style="color:${c}">■</b> ${esc(l)}: <b>${tl(v)}</b> (%${(v/s*100).toFixed(1)})</div>`).join("")}</div></div></div>`;
+    };
+    return `<div class="g">${pie("Gelirler",[["Aidat",top_(daire(D.aidatlar)),"#38bdf8"],["Sabit Gelir",top_(D.sabit_gelirler||[]),"#10b981"],["Diğer Gelir",o.gelir-top_(daire(D.aidatlar))-top_(D.sabit_gelirler||[]),"#14b8a6"],["Sabit Masraf",o.sgel,"#8b5cf6"]])}${pie("Giderler",[["Sabit Gider",top_(D.rutin_giderler||[]),"#ef4444"],["Sabit Harcama",o.sgid,"#a855f7"],["Diğer Gider",o.gider-top_(D.rutin_giderler||[]),"#f59e0b"]])}</div>`;
+  }
+  const bars=[["Ana Kasa Net",o.net,"#38bdf8"],["Aylık Sabit Gelir",top_(D.sabit_gelirler||[]),"#10b981"],["Aylık Sabit Gider",top_(D.rutin_giderler||[]),"#f59e0b"],["Sabit Masraf Kalan",o.skal,"#8b5cf6"]],mb=Math.max(...bars.map(b=>Math.abs(b[1])),1);
+  return cer("Aylık Aidat / Sabit Gider Karşılaştırması","#38bdf8",`<div class="r" style="align-items:flex-end;height:180px;gap:6px;padding-top:10px">${AY.map((a,i)=>`<div style="flex:1;text-align:center"><div class="r" style="justify-content:center;align-items:flex-end;height:135px;gap:3px"><div title="Aidat: ${tl(ay("aidatlar")[i])}" style="width:10px;height:${ay("aidatlar")[i]/m*125}px;background:linear-gradient(180deg,#38bdf8,#0284c7);border-radius:4px"></div><div title="Sabit Gider: ${tl(ay("rutin_giderler")[i])}" style="width:10px;height:${ay("rutin_giderler")[i]/m*125}px;background:linear-gradient(180deg,#f87171,#dc2626);border-radius:4px"></div></div><small style="color:var(--muted)">${a.slice(0,3)}</small></div>`).join("")}</div>`)
+  +cer("Kasa & Kalem Dağılımı","#8b5cf6",bars.map(([l,v,c])=>`<div class="r" style="justify-content:space-between"><b>${l}</b><b>${tl(v)}</b></div><div class="bar-wrap"><div class="bar-fill" style="width:${Math.abs(v)/mb*100}%;background:${c}"></div></div>`).join(""));
+}
+
+function draw(){
+  $("#bs").innerHTML=B.map(b=>`<option value="${b.id}" ${b.id==bid?"selected":""}>${esc(b.ad)} (${b.daire_sayisi} D.)</option>`).join("");
+  $("#nv").innerHTML=TABS.map((t,i)=>`<button class="${i==tab?"on":""}" onclick="tab=${i};draw()">${t}</button>`).join("");
+  if(!B.length)return;
+  const o=ozet(),m=$("#m"),hz=`<button class="${hizli?"ok":"ghost"}" onclick="hizli=!hizli;draw()">Tek Dokunuş: ${hizli?"AÇIK":"KAPALI"}</button>`;
+  const f1=form("hareketler",`${fld("Tür",sel("hareket_tipi",[["GIDER","GİDER"],["GELIR","GELİR"]]))}${fld("Kasa",`<input value="ANA KASA (İşletme)" readonly>`)}`);
+  const f2=form("sabit_harcamalar",`${fld("Kalem / Ürün / Makine",`<input name="kalem_adi" placeholder="Örn: Hidrofor Pompası" required>`)}`);
+  const hrow=r=>{
+    const tip=r.hareket_tipi=="GELIR"
+      ?'<span class="badge badge-gelir">GELİR</span>'
+      :'<span class="badge badge-gider">GİDER</span>';
+    return[trh(r.tarih),tip,esc(r.kategori),esc(r.aciklama),tl(r.tutar),`<button class="ghost" onclick="kayitDuzenle('hareketler',${r.id})">Düzenle</button> <button class="del" onclick="sil('hareketler',${r.id})">Sil</button>`];
+  };
+  const srow=r=>[trh(r.tarih),esc(r.kalem_adi),esc(r.kategori),esc(r.aciklama),tl(r.tutar),`<button class="ghost" onclick="kayitDuzenle('sabit_harcamalar',${r.id})">Düzenle</button> <button class="del" onclick="sil('sabit_harcamalar',${r.id})">Sil</button>`];
+  if(tab==0)m.innerHTML=
+    cer("Ana Kasa / İşletme Kasası","#38bdf8",`<div class="g kasa-4">${kutu("Ana Kasa Bakiyesi",o.net,"","bakiye")}${kutu("Önceki Yıldan Devir",o.idev,"#334155,#475569")}${kutu("Toplam Gelir",o.gelir,"#047857,#10b981")}${kutu("Toplam Gider",o.gider,"#991b1b,#dc2626")}</div>`)
+    +cer("Sabit Masraf Kasası Özeti (Ayrı Satır)","#8b5cf6",`<div class="g kasa-4">${kutu("Sabit Masraf Kalan",o.skal,"","bakiye")}${kutu("Sabit Masraf Devir",o.sdev,"#334155,#475569")}${kutu("Sabit Masraf Gelir",o.sgel,"#047857,#10b981")}${kutu("Sabit Masraf Gider",o.sgid,"#991b1b,#dc2626")}</div>`)
+    +cer("Fiziki Toplam Kasa Durumu","#10b981",`<div class="g">${kutu("Kasada Bulunması Gereken Nakit (Ana Kasa)",o.genel,"","bakiye")}</div>`)
+    +cer("Son İşlemler (Sabit Masraf En Üstte)","#64748b",`<div class="r" style="margin-bottom:8px"><input placeholder="İşlem ara..." oninput="tabloAra(this.value)"></div>`+table(["Tarih","Kasa","Tür","Kategori","Açıklama","Tutar"],islemler().slice(0,100).map(r=>[trh(r.t),esc(r.k),esc(r.tp),esc(r.kt),esc(r.ac),tl(r.tu)])));
+  if(tab==1)m.innerHTML=cer(`Aidat Çizelgesi (${n()} Daire — Standart: ${tl(yb().varsayilan_aidat)})`,"#38bdf8",`<div class="r" style="margin-bottom:8px">${hz}<button onclick="sakinModal()">Daire Sakinleri</button><button class="warn" onclick="daireSayisi()">Daire Sayısı</button></div>`+matris("aidatlar",nolar(),"daire_no"));
+  if(tab==2)m.innerHTML=cer("Aylık Sabit Gider Tablosu","#ef4444",`<div class="r" style="margin-bottom:8px"><button class="del" onclick="yeniKalem('sabit_gider_kalemleri')">+ Yeni Gider Kalemi</button></div>`+matris("rutin_giderler",kalemler("rutin_giderler"),"kategori"));
+  if(tab==3)m.innerHTML=cer("Aylık Sabit Gelir Tablosu","#10b981",`<div class="r" style="margin-bottom:8px"><button class="ok" onclick="yeniKalem('sabit_gelir_kalemleri')">+ Yeni Gelir Kalemi</button></div>`+matris("sabit_gelirler",kalemler("sabit_gelirler"),"kategori"));
+  if(tab==4)m.innerHTML=cer("Diğer Gelir / Gider (Doğrudan Ana Kasaya İşlenir)","#2563eb",f1+`<div class="r" style="margin-bottom:8px"><input placeholder="Kayıt ara..." oninput="tabloAra(this.value)"></div>`+table(["Tarih","Tür","Kategori","Açıklama","Tutar","İşlem"],(D.hareketler||[]).map(hrow)));
+  if(tab==5)m.innerHTML=cer("Sabit Masraf Kasası","#8b5cf6",`<div class="g kasa-4" style="margin-bottom:10px">${kutu("Sabit Masraf Kalan",o.skal,"","bakiye")}${kutu("Devir",o.sdev,"#334155,#475569")}${kutu("Toplanan",o.sgel-o.sdev,"#047857,#10b981")}${kutu("Harcanan",o.sgid,"#991b1b,#dc2626")}</div><div class="r" style="margin-bottom:8px">${hz}<button onclick="sabitAyar()">Sabit Masraf Ayarları</button></div>`+matris("sabit_tahsilat",nolar(),"daire_no")+"<br>"+f2+table(["Tarih","Kalem","Kategori","Açıklama","Tutar","İşlem"],(D.sabit_harcamalar||[]).map(srow)));
+  if(tab==6)m.innerHTML=cer("Raporlar, Grafikler & Yedekleme","#14b8a6",`
+    <div class="r" style="margin-bottom:10px">
+      <button class="ok" onclick="csv()">📥 CSV Rapor İndir</button>
+      <button class="del" onclick="pdfRapor()">📄 PDF Rapor (Grafikli + Matris)</button>
+      <button class="pur" onclick="run(sqliteYedek)">💾 SQLite Backup İndir (.db)</button>
+      <button class="warn" onclick="sqliteGeriYukleSec()">📂 SQLite Backup Geri Yükle</button>
+      <button class="del" onclick="tumTablolariSil()">🗑️ Tüm Tabloları Temizle (Sil)</button>
+      <button class="${pasta?"":"ghost"}" onclick="pasta=false;draw()">📊 Çubuk Grafik</button>
+      <button class="${pasta?"pur":"ghost"}" onclick="pasta=true;draw()">🥧 Pasta Grafik</button>
+    </div>`+grafik()+`<div id="islemSonuc">${sonSilmeRaporu}</div>`);
+  if(tab==7)run(logYukle);
+  sortBind();
+}
+
+function pdfRapor(){
+  const o=ozet(),cnt=n(),beklenen=(+yb().varsayilan_aidat||600)*12;
+  const sumAy=(arr)=>AY.map((_,i)=>top_((arr||[]).filter(r=>r.ay==i+1)));
+  const aAy=sumAy(daire(D.aidatlar)),sgidAy=sumAy(D.rutin_giderler),sgelAy=sumAy(D.sabit_gelirler),smAy=sumAy(daire(D.sabit_tahsilat));
+  const maxAy=Math.max(...aAy,...sgidAy,...sgelAy,...smAy,1);
+
+  const barHtml=(title,s1Name,s1Col,s1Arr,s2Name,s2Col,s2Arr)=>`
+    <div class="pbox">
+      <h3>${esc(title)}</h3>
+      <div style="font-size:10px;margin-bottom:6px">
+        <span style="color:${s1Col};font-weight:700">■ ${esc(s1Name)}</span> &nbsp;&nbsp;
+        <span style="color:${s2Col};font-weight:700">■ ${esc(s2Name)}</span>
+      </div>
+      <div style="display:flex;align-items:flex-end;height:115px;gap:4px;border-bottom:1px solid #94a3b8;padding-bottom:3px">
+        ${AY.map((a,i)=>`<div style="flex:1;text-align:center">
+          <div style="display:flex;justify-content:center;align-items:flex-end;height:95px;gap:2px">
+            <div style="width:8px;height:${Math.round(s1Arr[i]/maxAy*90)}px;background:${s1Col}"></div>
+            <div style="width:8px;height:${Math.round(s2Arr[i]/maxAy*90)}px;background:${s2Col}"></div>
+          </div>
+          <div style="font-size:8px;color:#334155">${a.slice(0,3)}</div>
+        </div>`).join("")}
+      </div>
+    </div>`;
+
+  const pieSvg=(title,items)=>{
+    const tot=items.reduce((s,x)=>s+Math.max(0,x[1]),0)||1;
+    let acc=0;
+    const slices=items.map(([lbl,val,col])=>{
+      const v=Math.max(0,val),pct=v/tot;
+      if(pct<=0)return "";
+      const a0=acc*2*Math.PI-Math.PI/2,a1=(acc+pct)*2*Math.PI-Math.PI/2;
+      acc+=pct;
+      if(pct>=0.999)return `<circle cx="55" cy="55" r="48" fill="${col}"/>`;
+      const x0=55+48*Math.cos(a0),y0=55+48*Math.sin(a0),x1=55+48*Math.cos(a1),y1=55+48*Math.sin(a1);
+      const lg=pct>0.5?1:0;
+      return `<path d="M55,55 L${x0.toFixed(1)},${y0.toFixed(1)} A48,48 0 ${lg},1 ${x1.toFixed(1)},${y1.toFixed(1)} Z" fill="${col}"/>`;
+    }).join("");
+    return `<div class="pbox">
+      <h3>${esc(title)} (Toplam: ${tl(tot)})</h3>
+      <div style="display:flex;align-items:center;gap:10px">
+        <svg width="110" height="110" viewBox="0 0 110 110">${slices||'<circle cx="55" cy="55" r="48" fill="#e2e8f0"/>'}</svg>
+        <div style="font-size:10px;line-height:1.5">
+          ${items.map(([lbl,val,col])=>`<div><b style="color:${col}">■</b> ${esc(lbl)}: <b>${tl(val)}</b> (%${((Math.max(0,val)/tot)*100).toFixed(1)})</div>`).join("")}
+        </div>
+      </div>
+    </div>`;
+  };
+
+  const dRows=nolar().map(no=>{
+    const ad=D.daireler.find(d=>d.daire_no==no)?.sakin_adi||("Daire "+no);
+    const aidatTop=top_((D.aidatlar||[]).filter(r=>r.daire_no==no));
+    const smTop=top_((D.sabit_tahsilat||[]).filter(r=>r.daire_no==no));
+    const aylar=AY.map((_,i)=>{
+      const rec=(D.aidatlar||[]).find(r=>r.daire_no==no&&r.ay==i+1);
+      return `<td>${rec&&rec.tutar!=null?tl(rec.tutar):"-"}</td>`;
+    }).join("");
+    return `<tr><td><b>D${no}</b></td><td>${esc(ad)}</td>${aylar}<td><b>${tl(aidatTop)}</b></td><td>${tl(beklenen-aidatTop)}</td><td>${tl(smTop)}</td></tr>`;
+  }).join("");
+
+  const ayToplamlar=AY.map((_,i)=>`<th>${tl(aAy[i])}</th>`).join("");
+  const genelAidatTop=aAy.reduce((a,b)=>a+b,0);
+  const genelSmTop=smAy.reduce((a,b)=>a+b,0);
+  const genelFarkTop=(beklenen*cnt)-genelAidatTop;
+
+  const hRows=islemler().slice(0,40).map(r=>`<tr><td>${esc(trh(r.t))}</td><td>${esc(r.k)}</td><td>${esc(r.tp)}</td><td>${esc(r.kt)}</td><td>${esc(r.ac)}</td><td>${tl(r.tu)}</td></tr>`).join("");
+
+  $("#printArea").innerHTML=`
+    <div class="hdr">
+      <div><h1>${esc(bina()?.ad||"Apartman")} (${cnt} Daire) — ${yil} Mali Raporu</h1><small>HTML Versiyon: v${esc(APP_VERSION)} | Rapor Tarihi: ${esc(trh(now()))}</small></div>
+      <div><b>Ana Kasa Net: ${tl(o.net)}</b></div>
+    </div>
+    <h2>1. Kasa Özet Kartları</h2>
+    <div class="grid">
+      <div class="box"><small>Önceki Yıldan Devir</small><b>${tl(o.idev)}</b></div>
+      <div class="box"><small>Ana Kasa Toplam Gelir</small><b>${tl(o.gelir)}</b></div>
+      <div class="box"><small>Ana Kasa Toplam Gider</small><b>${tl(o.gider)}</b></div>
+      <div class="box"><small>Ana Kasa Bakiyesi</small><b>${tl(o.net)}</b></div>
+      <div class="box"><small>Sabit Masraf Devir</small><b>${tl(o.sdev)}</b></div>
+      <div class="box"><small>Sabit Masraf Geliri</small><b>${tl(o.sgel)}</b></div>
+      <div class="box"><small>Sabit Masraf Harcama</small><b>${tl(o.sgid)}</b></div>
+      <div class="box"><small>Sabit Masraf Kalan</small><b>${tl(o.skal)}</b></div>
+    </div>
+    <h2>2. Görsel Analiz (Çubuk & Pasta Grafikler)</h2>
+    <div class="pgrid2">
+      ${barHtml("Aylık Aidat vs. Sabit Gider (₺)","Aidat Geliri","#0284c7",aAy,"Sabit Gider","#dc2626",sgidAy)}
+      ${barHtml("Aylık Sabit Gelir vs. Sabit Masraf Tahsilatı (₺)","Sabit Gelir","#16a34a",sgelAy,"Sabit Masraf","#7e22ce",smAy)}
+      ${pieSvg("Gelir Dağılımı",[["Aidat Gelirleri",top_(daire(D.aidatlar)),"#0284c7"],["Aylık Sabit Gelirler",top_(D.sabit_gelirler||[]),"#16a34a"],["Diğer Gelirler (Ana Kasa)",o.gelir-top_(daire(D.aidatlar))-top_(D.sabit_gelirler||[]),"#0d9488"],["Sabit Masraf Geliri",o.sgel,"#7e22ce"]])}
+      ${pieSvg("Gider Dağılımı",[["Aylık Sabit Giderler",top_(D.rutin_giderler||[]),"#dc2626"],["Sabit Masraf Harcamaları",o.sgid,"#9333ea"],["Diğer Giderler (Ana Kasa)",o.gider-top_(D.rutin_giderler||[]),"#ea580c"]])}
+    </div>
+    <h2>3. Daire Bazlı Aylık Aidat & Tahsilat Matrisi (12 Ay + Toplam)</h2>
+    <div class="matris-wrap">
+      <table class="matris">
+        <thead>
+          <tr><th>Daire</th><th>Sakin</th>${AY.map(a=>`<th>${a.slice(0,3)}</th>`).join("")}<th>Aidat Top.</th><th>Yıllık Fark</th><th>Sabit Top.</th></tr>
+        </thead>
+        <tbody>${dRows}</tbody>
+        <tfoot>
+          <tr><th colspan="2">AYLIK / GENEL TOPLAM</th>${ayToplamlar}<th>${tl(genelAidatTop)}</th><th>${tl(genelFarkTop)}</th><th>${tl(genelSmTop)}</th></tr>
+        </tfoot>
+      </table>
+    </div>
+    <h2>4. Son Mali İşlemler (İlk 40 Kayıt)</h2>
+    <table><thead><tr><th>Tarih</th><th>Kasa</th><th>Tür</th><th>Kategori</th><th>Açıklama</th><th>Tutar</th></tr></thead><tbody>${hRows}</tbody></table>`;
+
+  const eskiBaslik=document.title;
+  document.title=`${bina()?.ad||"Apartman"}_${yil}_Mali_Rapor`;
+  window.print();
+  setTimeout(()=>document.title=eskiBaslik,500);
+}
+
+let sqlJsHazir;
+function sqlJsYukle(){
+  return sqlJsHazir||(sqlJsHazir=new Promise((ok,err)=>{
+    const s=document.createElement("script");
+    s.src=CDN+"sql-wasm.js";
+    s.onload=()=>initSqlJs({locateFile:f=>CDN+f}).then(ok,err);
+    s.onerror=()=>err(Error("sql.js kütüphanesi yüklenemedi."));
+    document.head.appendChild(s);
+  }));
+}
+
+async function sqliteYedek(){
+  const SQL=await sqlJsYukle(),db=new SQL.Database();
+  const snap={};
+  for(const t of Object.keys(TBL))snap[t]=await api(t);
+  for(const [t,cols] of Object.entries(TBL)){
+    db.run(`CREATE TABLE ${t} (${cols});`);
+    const rows=snap[t]||[];if(!rows.length)continue;
+    const ks=Object.keys(rows[0]);
+    const st=db.prepare(`INSERT OR REPLACE INTO ${t} (${ks.join(",")}) VALUES (${ks.map(()=>"?").join(",")});`);
+    rows.forEach(r=>st.run(ks.map(k=>r[k]??null)));
+    st.free();
+  }
+  const blob=db.export();db.close();
+  const stamp=new Date().toISOString().slice(0,19).replace(/[T:]/g,"-");
+  const dosya=`apartman_kasa_${stamp}.db`;
+  indirDosya(dosya,blob,"application/x-sqlite3");
+  sonYedek=`${new Date().toLocaleTimeString("tr-TR")} (${dosya})`;
+  await logYaz("YEDEK","SQLite Backup",`Tam SQLite yedeği indirildi: ${dosya}`);
+  draw();
+}
+
+function sqliteGeriYukleSec(){
+  const inp=document.createElement("input");
+  inp.type="file";inp.accept=".db,.sqlite,.sqlite3";
+  inp.onchange=()=>inp.files[0]&&run(()=>sqliteGeriYukle(inp.files[0]));
+  inp.click();
+}
+
+async function sqliteGeriYukle(file){
+  if(!confirm(`"${file.name}" yedeği Supabase'e geri yüklenecek ve mevcut kayıtların üzerine yazılacak. Devam edilsin mi?`))return;
+  const SQL=await sqlJsYukle(),db=new SQL.Database(new Uint8Array(await file.arrayBuffer()));
+  for(const t of SIRA){
+    const res=db.exec(`SELECT * FROM ${t}`);
+    if(!res.length)continue;
+    const {columns,values}=res[0];
+    const rows=values.map(v=>Object.fromEntries(columns.map((c,i)=>[c,v[i]])));
+    const pk=TBL[t].match(/PRIMARY KEY\(([^)]+)\)/)?.[1]||"id";
+    for(let i=0;i<rows.length;i+=200)await upsert(t,pk,rows.slice(i,i+200));
+  }
+  db.close();
+  await logYaz("YEDEK","SQLite Geri Yükleme",`Yedek geri yüklendi: ${file.name}`);
+  await load();
+  alert("SQLite backup başarıyla Supabase'e geri yüklendi.");
+}
+
+async function tumTablolariSil(){
+  const onay=prompt(
+    "DİKKAT! Supabase üzerindeki TÜM tablolardaki veriler kalıcı olarak silinecek:\n"
+    +"(binalar, daireler, yil_ayarlari, aidatlar, sabit_gider_kalemleri, rutin_giderler, sabit_gelir_kalemleri, sabit_gelirler, hareketler, sabit_kasa_ayar, sabit_tahsilat, sabit_harcamalar, islem_loglari)\n\n"
+    +"Onaylamak için büyük harfle SİL yazın:"
+  );
+  if(onay!=="SİL")return;
+  if(!confirm("Son onay: Tüm tablolar tamamen boşaltılsın mı? Bu işlem geri alınamaz!"))return;
+
+  const raporSatirlari=[`=== TÜM TABLOLARI TEMİZLEME RAPORU (${trh(now())}) ===`];
+  let toplamSilinen=0,hataSayisi=0;
+
+  for(const t of SIL_SIRA){
+    try{
+      const onceki=await api(t,"?select=*");
+      const adet=Array.isArray(onceki)?onceki.length:0;
+      const pkCol=t==="yil_ayarlari"||t==="sabit_kasa_ayar"||t==="aidatlar"||t==="sabit_tahsilat"||t==="rutin_giderler"||t==="sabit_gelirler"
+        ?"bina_id=not.is.null"
+        :"id=not.is.null";
+      await api(t,`?${pkCol}`,"DELETE",undefined,"return=minimal");
+      const kalan=await api(t,"?select=*");
+      const kalanAdet=Array.isArray(kalan)?kalan.length:0;
+      toplamSilinen+=adet;
+      raporSatirlari.push(`✓ ${t.padEnd(24," ")} : ${adet} kayıt silindi (Kalan: ${kalanAdet})`);
+    }catch(e){
+      hataSayisi++;
+      raporSatirlari.push(`✗ ${t.padEnd(24," ")} : HATA -> ${e.message}`);
+    }
+  }
+
+  raporSatirlari.push("------------------------------------------------------------");
+  raporSatirlari.push(`ÖZET: Toplam ${toplamSilinen} kayıt silindi | Hata sayısı: ${hataSayisi}`);
+  const cls=hataSayisi===0?"sonuc-box sonuc-ok":"sonuc-box sonuc-err";
+  sonSilmeRaporu=`<div class="${cls}">${esc(raporSatirlari.join("\n"))}</div>`;
+
+  B=[];D={};bid=null;
+  draw();
+}
+
+async function logYukle(){
+  const a=await api("islem_loglari","?order=id.desc&limit=500");
+  const f=a.filter(r=>(lt=="TÜMÜ"||r.tur==lt)&&(!la||JSON.stringify(r).toLowerCase().includes(la.toLowerCase())));
+  $("#m").innerHTML=cer("İşlem Logları","#64748b",`<div class="r" style="margin-bottom:8px">
+    <select onchange="lt=this.value;run(logYukle)">${["TÜMÜ","EKLE","GÜNCELLE","SİL","AYAR","DEVİR","GEÇİŞ","YEDEK"].map(x=>`<option ${x==lt?"selected":""}>${x}</option>`).join("")}</select>
+    <input value="${esc(la)}" placeholder="Log ara..." oninput="la=this.value;run(logYukle)">
+    <button class="teal" onclick="logTxtIndir()">📥 Logları .txt İndir</button>
+  </div>`+table(["No","Tarih","Bina","Yıl","Tür","Bölüm","Detay"],f.map(r=>[r.id,esc(r.zaman),esc(r.bina_adi||"-"),r.yil||"-",esc(r.tur),esc(r.bolum),esc(r.detay)])));
+  sortBind();
+}
+
+async function logTxtIndir(){
+  const a=await api("islem_loglari","?order=id.desc&limit=1000");
+  const txt=a.map(r=>`[${r.zaman}] [${r.tur}] [Bina: ${r.bina_adi||"-"} | Yıl: ${r.yil||"-"}] [${r.bolum}] ${r.detay}`).join("\n");
+  indirDosya("islem_loglari.txt",txt,"text/plain;charset=utf-8");
+}
+
+function csv(){
+  const a=[["Bina","Kasa","Tarih","Tür","Kategori","Açıklama","Tutar"],...islemler().map(r=>[bina()?.ad,r.k,trh(r.t),r.tp,r.kt,r.ac,r.tu])];
+  indirDosya(`${bina()?.ad||"Kasa"}_${yil}.csv`,"\ufeff"+a.map(r=>r.map(x=>`"${String(x??"").replace(/"/g,'""')}"`).join(";")).join("\n"),"text/csv");
+}
+
+function yillar(){
+  const s=new Set([yil,new Date().getFullYear(),...(D.yil_ayarlari||[]).map(r=>+r.yil)]);
+  $("#ys").innerHTML=[...s].sort((a,b)=>b-a).map(y=>`<option ${y==yil?"selected":""}>${y}</option>`).join("");
 }
 
 function ayarlarModal(){
-  const b=yb();
-  modal(`${yil} Yıl Ayarları`,[
-    {name:"varsayilan_aidat",label:"Aylık standart aidat (₺)",type:"number",step:"0.01",value:b.varsayilan_aidat??600,required:true},
-    {name:"varsayilan_tahsilat",label:"Sabit masraf varsayılan tahsilat (₺)",type:"number",step:"0.01",value:sk().varsayilan_tahsilat??500,required:true},
+  modal("Uygulama & Yıl Ayarları",[
+    {name:"aidat",label:"Aylık Standart Aidat (₺)",type:"number",step:"0.01",value:yb().varsayilan_aidat??600,required:true},
+    {name:"idev",label:"Ana Kasa Açılış Devri (₺)",type:"number",step:"0.01",value:yb().isletme_devir??0,required:true},
     {name:"html_ver",label:"HTML Versiyon (meta)",value:APP_VERSION,readonly:true}
   ],async fd=>{
-    if(!acik())return;
-    await run(async()=>{
-      await upsert("yil_ayarlari","bina_id,yil",{bina_id:bid,yil,isletme_devir:+b.isletme_devir||0,demirbas_devir:0,varsayilan_aidat:num(fd.varsayilan_aidat),kapali:+b.kapali||0});
-      await upsert("sabit_kasa_ayar","bina_id,yil",{bina_id:bid,yil,devir_bakiye:+sk().devir_bakiye||0,varsayilan_tahsilat:num(fd.varsayilan_tahsilat)});
-      await logYaz("AYAR","Yıl Ayarları",`Aidat=${tl(num(fd.varsayilan_aidat))}, Sabit=${tl(num(fd.varsayilan_tahsilat))}`);
-      await load();
-    });
-  },[], [
-    {label:"+ Bina",cls:"ghost",onClick:()=>{closeModal();yeniBina()}},
-    {label:"Binayı Yönet",cls:"ghost",onClick:()=>{closeModal();binaDuzenle()}},
-    {label:"Backup",cls:"ok",onClick:()=>{closeModal();run(yedek)}},
-    {label:"DB",cls:"del",onClick:()=>{closeModal();dbIslem()}}
+    await upsert("yil_ayarlari","bina_id,yil",{bina_id:bid,yil,varsayilan_aidat:num(fd.aidat),isletme_devir:num(fd.idev),demirbas_devir:0,kapali:yb().kapali||0});
+    await logYaz("AYAR","Yıl Ayarları",`Aidat=${num(fd.aidat)}, Devir=${num(fd.idev)}`);
+    await load();
+  },[
+    {label:"Daire Sakinleri",cls:"ghost",onClick:()=>{closeModal();sakinModal()}},
+    {label:"Daire Sayısı",cls:"warn",onClick:()=>{closeModal();daireSayisi()}}
+  ],[
+    {label:"+ Bina",cls:"ok",onClick:()=>{closeModal();yeniBina()}},
+    {label:"Bina Sil",cls:"del",onClick:()=>{closeModal();binaSil()}}
   ]);
 }
 
-async function oncekiYildanCek(formEl,noteEl){
-  const prev=yil-1,q=`?bina_id=eq.${bid}&yil=eq.${prev}`;
-  noteEl.textContent=`${prev} kapanış bakiyesi hesaplanıyor...`;
-  try{
-    const[ya,ska,aid,sgel,sgid,har,sh,st]=await Promise.all([
-      api("yil_ayarlari",q),api("sabit_kasa_ayar",q),api("aidatlar",q),
-      api("sabit_gelirler",q),api("rutin_giderler",q),api("hareketler",q),api("sabit_harcamalar",q),api("sabit_tahsilat",q)
-    ]);
-    const y0=ya[0]||{},s0=ska[0]||{};
-    const h=t=>top_(har.filter(r=>r.hareket_tipi==t));
-    const idev=(+y0.isletme_devir||0)+top_(daire(aid))+top_(sgel)+h("GELIR")-top_(sgid)-h("GIDER");
-    const smKalan=(+s0.devir_bakiye||0)+top_(daire(st))-top_(sh);
-    formEl.isletme_devir.value=idev.toFixed(2);
-    formEl.devir_bakiye.value=smKalan.toFixed(2);
-    noteEl.textContent=`${prev} yılından çekildi (Ana:${tl(idev)} · SM:${tl(smKalan)})`;
-  }catch(e){
-    noteEl.textContent="Çekilemedi: "+e.message;
-  }
-}
-
 function devirModal(){
-  if(!acik())return;const b=yb();
-  modal(`${yil} Açılış Devir Bakiyeleri`,[
-    {name:"isletme_devir",label:"Ana kasa açılış devri (₺)",type:"number",step:"0.01",value:b.isletme_devir??0,required:true},
-    {name:"devir_bakiye",label:"Sabit masraf açılış devri (₺)",type:"number",step:"0.01",value:sk().devir_bakiye??0,required:true}
+  if(!acik())return;
+  modal(`Devir Bakiyeleri (${bina()?.ad||""} - ${yil})`,[
+    {name:"idev",label:"Ana Kasa Açılış Devri (₺)",type:"number",step:"0.01",value:yb().isletme_devir??0,required:true},
+    {name:"sdev",label:"Sabit Masraf Kasası Açılış Devri (₺)",type:"number",step:"0.01",value:sk().devir_bakiye??0,required:true}
   ],async fd=>{
-    await run(async()=>{
-      await upsert("yil_ayarlari","bina_id,yil",{bina_id:bid,yil,isletme_devir:num(fd.isletme_devir),demirbas_devir:0,varsayilan_aidat:+b.varsayilan_aidat||600,kapali:+b.kapali||0});
-      await upsert("sabit_kasa_ayar","bina_id,yil",{bina_id:bid,yil,devir_bakiye:num(fd.devir_bakiye),varsayilan_tahsilat:+sk().varsayilan_tahsilat||500});
-      await logYaz("DEVİR","Açılış Devirleri",`Ana:${tl(num(fd.isletme_devir))}, SM:${tl(num(fd.devir_bakiye))}`);
-      await load();
-    });
-  },[{label:`${yil-1} Kapanışından Çek`,cls:"teal",onClick:oncekiYildanCek}]);
+    const idev=num(fd.idev),sdev=num(fd.sdev);
+    await upsert("yil_ayarlari","bina_id,yil",{bina_id:bid,yil,varsayilan_aidat:yb().varsayilan_aidat??600,isletme_devir:idev,demirbas_devir:0,kapali:yb().kapali||0});
+    await upsert("sabit_kasa_ayar","bina_id,yil",{bina_id:bid,yil,devir_bakiye:sdev,varsayilan_tahsilat:sk().varsayilan_tahsilat??500});
+    await logYaz("DEVİR","Devir Düzenleme",`Ana Kasa Devir=${tl(idev)}, Sabit Masraf Devir=${tl(sdev)}`);
+    await load();
+  });
 }
 
-function devret(){
-  if(!acik()||!confirm(`${yil} kapatılıp bakiyeler ${yil+1} yılına devredilsin mi?`))return;
-  const o=ozet(),va=+yb().varsayilan_aidat||600,vt=+sk().varsayilan_tahsilat||500;
-  run(async()=>{
-    await upsert("yil_ayarlari","bina_id,yil",{bina_id:bid,yil:yil+1,isletme_devir:o.net,demirbas_devir:0,varsayilan_aidat:va,kapali:0});
-    await upsert("sabit_kasa_ayar","bina_id,yil",{bina_id:bid,yil:yil+1,devir_bakiye:o.skal,varsayilan_tahsilat:vt});
-    await upsert("yil_ayarlari","bina_id,yil",{bina_id:bid,yil,isletme_devir:+yb().isletme_devir||0,demirbas_devir:0,varsayilan_aidat:va,kapali:1});
-    await logYaz("DEVİR","Yıl Kapatma",`${yil} -> ${yil+1} devredildi`);
-    yil++;yillar();await load();
+function sabitAyar(){
+  modal("Sabit Masraf Kasası Ayarları",[
+    {name:"vt",label:"Varsayılan Toplanacak Tutar (₺)",type:"number",step:"0.01",value:sk().varsayilan_tahsilat??500,required:true},
+    {name:"db",label:"Sabit Masraf Açılış Devri (₺)",type:"number",step:"0.01",value:sk().devir_bakiye??0,required:true}
+  ],async fd=>{
+    await upsert("sabit_kasa_ayar","bina_id,yil",{bina_id:bid,yil,varsayilan_tahsilat:num(fd.vt),devir_bakiye:num(fd.db)});
+    await logYaz("AYAR","Sabit Masraf Ayar",`Varsayılan=${num(fd.vt)}, Devir=${num(fd.db)}`);
+    await load();
+  });
+}
+
+function sakinModal(){
+  modal("Daire Sakinleri",nolar().map(i=>({name:"d"+i,label:`Daire ${i}`,value:D.daireler.find(d=>d.daire_no==i)?.sakin_adi||`Daire ${i}`})),async fd=>{
+    await upsert("daireler","bina_id,daire_no",nolar().map(i=>({bina_id:bid,daire_no:i,sakin_adi:fd["d"+i].trim()||`Daire ${i}`})));
+    await logYaz("GÜNCELLE","Daire Sakinleri","Sakin adları güncellendi");
+    await load();
+  });
+}
+
+function daireSayisi(){
+  modal("Daire Sayısını Değiştir",[{name:"c",label:"Yeni Daire Sayısı (1-200)",type:"number",value:n(),required:true}],async fd=>{
+    const c=+fd.c;if(c<1||c>200)return alert("1-200 arası girin.");
+    await api("binalar","?id=eq."+bid,"PATCH",{daire_sayisi:c});
+    await upsert("daireler","bina_id,daire_no",Array.from({length:c},(_,i)=>({bina_id:bid,daire_no:i+1,sakin_adi:D.daireler.find(d=>d.daire_no==i+1)?.sakin_adi||`Daire ${i+1}`})));
+    await logYaz("AYAR","Daire Sayısı",`${n()} -> ${c}`);
+    await load();
   });
 }
 
 function yeniBina(){
   modal("Yeni Bina Ekle",[
     {name:"ad",label:"Bina Adı",required:true},
-    {name:"daire_sayisi",label:"Daire Sayısı (1-200)",type:"number",value:20,required:true}
+    {name:"c",label:"Daire Sayısı",type:"number",value:10,required:true}
   ],async fd=>{
-    const s=Math.floor(num(fd.daire_sayisi));if(!(s>=1&&s<=200))return alert("Geçersiz daire sayısı");
-    await run(async()=>{
-      const[b]=await api("binalar","","POST",{ad:fd.ad.trim(),daire_sayisi:s});bid=b.id;
-      await upsert("daireler","bina_id,daire_no",Array.from({length:s},(_,i)=>({bina_id:bid,daire_no:i+1,sakin_adi:"Daire "+(i+1)})));
-      for(const[t,l]of[["sabit_gider_kalemleri",GID],["sabit_gelir_kalemleri",GEL]])await api(t,"","POST",l.map(k=>({bina_id:bid,kalem_adi:k})));
-      await logYaz("EKLE","Bina Yönetimi",`Yeni bina: ${fd.ad.trim()} (${s} Daire)`);
-      await load();
-    });
+    const ad=fd.ad.trim(),c=+fd.c||10;
+    const r=await api("binalar","","POST",{ad,daire_sayisi:c,not_bilgi:""});
+    bid=r[0].id;
+    await upsert("daireler","bina_id,daire_no",Array.from({length:c},(_,i)=>({bina_id:bid,daire_no:i+1,sakin_adi:`Daire ${i+1}`})));
+    await logYaz("EKLE","Bina Yönetimi",`Yeni bina: ${ad} (${c} Daire)`);
+    await load();
   });
 }
 
-function binaDuzenle(){
-  const b=bina();if(!b)return;
-  modal("Binayı Yönet",[
-    {name:"ad",label:"Bina Adı",value:b.ad,required:true},
-    {name:"daire_sayisi",label:"Daire Sayısı (1-200)",type:"number",value:b.daire_sayisi,required:true}
-  ],async fd=>{
-    const s=Math.floor(num(fd.daire_sayisi));if(!(s>=1&&s<=200))return alert("Geçersiz daire sayısı");
-    await run(async()=>{
-      await api("binalar","?id=eq."+bid,"PATCH",{ad:fd.ad.trim(),daire_sayisi:s});
-      await logYaz("AYAR","Bina Yönetimi",`${fd.ad.trim()} (${s} Daire)`);
-      await load();
-    });
+function binaSil(){
+  if(B.length<=1)return alert("Son bina silinemez.");
+  if(confirm(`"${bina().ad}" silinsin mi?`))run(async()=>{const ad=bina().ad;await api("binalar","?id=eq."+bid,"DELETE");bid=null;await logYaz("SİL","Bina Yönetimi",ad);await load()});
+}
+
+function devret(){
+  if(!acik())return;
+  const o=ozet(),y2=yil+1;
+  if(confirm(`${yil} kapatılıp bakiyeler ${y2} yılına devredilsin mi?`))run(async()=>{
+    await upsert("yil_ayarlari","bina_id,yil",[
+      {bina_id:bid,yil,isletme_devir:o.idev,demirbas_devir:0,varsayilan_aidat:yb().varsayilan_aidat??600,kapali:1},
+      {bina_id:bid,yil:y2,isletme_devir:o.net,demirbas_devir:0,varsayilan_aidat:yb().varsayilan_aidat??600,kapali:0}
+    ]);
+    await upsert("sabit_kasa_ayar","bina_id,yil",{bina_id:bid,yil:y2,devir_bakiye:o.skal,varsayilan_tahsilat:sk().varsayilan_tahsilat??500});
+    await logYaz("DEVİR","Yıl Kapatma",`${yil} -> ${y2} devredildi`);
+    yil=y2;await load();
   });
 }
 
-function sakinler(){
-  $("#m").innerHTML=cer("Daire Sakinleri","#38bdf8",`<form class="f" onsubmit="sakinKaydet(event)">${nolar().map(i=>`<label class="fld"><span>Daire ${i}</span><input name="${i}" value="${esc((D.daireler||[]).find(d=>d.daire_no==i)?.sakin_adi||"Daire "+i)}"></label>`).join("")}<div class="f-submit"><button class="ok">Kaydet</button></div></form>`);
-}
-function sakinKaydet(e){
-  e.preventDefault();
-  const p=[...new FormData(e.target)].map(([i,a])=>({bina_id:bid,daire_no:+i,sakin_adi:a.trim()||"Daire "+i}));
-  run(async()=>{await upsert("daireler","bina_id,daire_no",p);await logYaz("GÜNCELLE","Daire Sakinleri","İsimler güncellendi");tab=1;await load()});
-}
-
-function raporMetin(){
-  const o=ozet(),bek=(+yb().varsayilan_aidat||600)*12;
-  return[`${bina().ad} - ${yil} RAPORU (v${APP_VERSION})`,`Ana Kasa Net: ${tl(o.net)}`,`Sabit Masraf Kalan: ${tl(o.skal)}`,`Genel Nakit Kasa: ${tl(o.genel)}`,"",...nolar().map(d=>{const f=a=>top_((a||[]).filter(r=>r.daire_no==d));return`Daire ${d} | Aidat: ${tl(f(D.aidatlar))} | Fark: ${tl(bek-f(D.aidatlar))} | Sabit: ${tl(f(D.sabit_tahsilat))}`})].join("\n");
-}
-
-function svgCubuk(baslik,xVals,yVals,ad1,ad2,c1,c2){
-  const m=Math.max(1,...xVals,...yVals),w=680,h=170,padL=44,padB=24,plotW=w-padL-12,plotH=h-padB-28;
-  const barGroup=AY.map((ay,i)=>{
-    const gw=plotW/12,x0=padL+i*gw,h1=(xVals[i]/m)*plotH,h2=(yVals[i]/m)*plotH;
-    return `<rect x="${(x0+gw*0.14).toFixed(1)}" y="${(24+plotH-h1).toFixed(1)}" width="${(gw*0.30).toFixed(1)}" height="${h1.toFixed(1)}" fill="${c1}" rx="2"/>`
-      +`<rect x="${(x0+gw*0.50).toFixed(1)}" y="${(24+plotH-h2).toFixed(1)}" width="${(gw*0.30).toFixed(1)}" height="${h2.toFixed(1)}" fill="${c2}" rx="2"/>`
-      +`<text x="${(x0+gw*0.5).toFixed(1)}" y="${h-6}" text-anchor="middle" font-size="10" fill="#334155">${esc(ay.slice(0,3))}</text>`;
-  }).join("");
-  return `<div class="pbox"><h3>${esc(baslik)} <small style="color:${c1}">■ ${esc(ad1)}</small> <small style="color:${c2}">■ ${esc(ad2)}</small></h3>`
-    +`<svg viewBox="0 0 ${w} ${h}" width="100%" style="display:block;background:#f8fafc;border:1px solid #cbd5e1;border-radius:6px">`
-    +`<line x1="${padL}" y1="${24+plotH}" x2="${w-10}" y2="${24+plotH}" stroke="#64748b" stroke-width="1"/>`
-    +barGroup+`</svg></div>`;
-}
-
-function svgPasta(baslik,items){
-  const list=items.filter(x=>x[1]>0),total=list.reduce((s,x)=>s+x[1],0);
-  const cols=["#0284c7","#16a34a","#0d9488","#7e22ce","#ea580c","#dc2626"];
-  if(!total)return `<div class="pbox"><h3>${esc(baslik)}</h3><div style="color:#64748b">Veri yok</div></div>`;
-  let ang=-90;const r=56,cx=70,cy=70;
-  const paths=list.map(([k,v],i)=>{
-    const sweep=(v/total)*360,a0=ang*Math.PI/180,a1=(ang+sweep)*Math.PI/180;
-    const x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0),x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1);
-    const lg=sweep>180?1:0;
-    const d=sweep>=359.9
-      ?`M ${cx} ${cy-r} A ${r} ${r} 0 1 0 ${cx-0.01} ${cy-r} Z`
-      :`M ${cx} ${cy} L ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r} ${r} 0 ${lg} 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z`;
-    ang+=sweep;
-    return `<path d="${d}" fill="${cols[i%cols.length]}" stroke="#fff" stroke-width="1.5"/>`;
-  }).join("");
-  const legend=list.map(([k,v],i)=>`<div style="display:flex;justify-content:space-between;gap:12px;margin:3px 0"><span><i style="display:inline-block;width:10px;height:10px;background:${cols[i%cols.length]};margin-right:6px"></i>${esc(k)}</span><b>${tl(v)} (%${(v/total*100).toFixed(1)})</b></div>`).join("");
-  return `<div class="pbox"><h3>${esc(baslik)} (Toplam: ${tl(total)})</h3><div style="display:flex;align-items:center;gap:16px"><svg viewBox="0 0 140 140" width="120" height="120">${paths}</svg><div style="flex:1;font-size:11px">${legend}</div></div></div>`;
-}
-
-function pdfRapor(){
-  const b=bina(),o=ozet(),bek=(+yb().varsayilan_aidat||600)*12;
-  const g=t=>top_(t||[]),h=t=>g((D.hareketler||[]).filter(r=>r.hareket_tipi==t));
-  const ayAid=AY.map((_,i)=>top_((D.aidatlar||[]).filter(r=>r.ay==i+1)));
-  const aySab=AY.map((_,i)=>top_((D.sabit_tahsilat||[]).filter(r=>r.ay==i+1)));
-  const ayGel=AY.map((_,i)=>top_((D.sabit_gelirler||[]).filter(r=>r.ay==i+1)));
-  const ayGid=AY.map((_,i)=>top_((D.rutin_giderler||[]).filter(r=>r.ay==i+1)));
-  const rows=(hCols,body)=>`<table><thead><tr>${hCols.map(x=>"<th>"+esc(x)+"</th>").join("")}</tr></thead><tbody>${body.map(r=>"<tr>"+r.map(x=>"<td>"+x+"</td>").join("")+"</tr>").join("")}</tbody></table>`;
-  const ayRows=AY.map((ay,i)=>[esc(ay),tl(ayAid[i]),tl(ayGel[i]),tl(ayGid[i]),tl(aySab[i])]);
-  const daireRows=nolar().map(d=>{
-    const sakin=(D.daireler||[]).find(x=>x.daire_no==d)?.sakin_adi||("Daire "+d);
-    const f=a=>top_((a||[]).filter(r=>r.daire_no==d));
-    const aid=f(D.aidatlar);
-    return[d,esc(sakin),tl(aid),tl(bek-aid),tl(f(D.sabit_tahsilat))];
-  });
-  const ayKisa=AY.map(a=>a.slice(0,3));
-  const aidatMatrisRows=nolar().map(d=>{
-    const sakin=(D.daireler||[]).find(x=>x.daire_no==d)?.sakin_adi||("D"+d);
-    let top=0;
-    const hucreler=AY.map((_,i)=>{
-      const v=top_((D.aidatlar||[]).filter(r=>r.daire_no==d&&r.ay==i+1));
-      top+=v;
-      return v>0?tl(v):"-";
-    });
-    return[`<b>D${d}</b> ${esc(sakin.slice(0,10))}`,...hucreler,`<b>${tl(top)}</b>`,tl(Math.max(0,bek-top))];
-  });
-  const ayTopCols=AY.map((_,i)=>tl(top_((D.aidatlar||[]).filter(r=>r.ay==i+1))));
-  const genAidTop=top_(daire(D.aidatlar));
-  aidatMatrisRows.push(["<b>TOPLAM</b>",...ayTopCols,`<b>${tl(genAidTop)}</b>`,tl(Math.max(0,bek*n()-genAidTop))]);
-  const aidatMatrisHtml=`<div class="matris-wrap"><table class="matris"><thead><tr>${["Daire",...ayKisa,"Toplam","Kalan"].map(x=>"<th>"+x+"</th>").join("")}</tr></thead><tbody>${aidatMatrisRows.map(r=>"<tr>"+r.map(x=>"<td>"+x+"</td>").join("")+"</tr>").join("")}</tbody></table></div>`;
-
-  const harRows=(D.hareketler||[]).map(r=>[esc(trh(r.tarih)),"ANA KASA",esc(r.hareket_tipi),esc(r.kategori),esc(r.aciklama||"-"),tl(r.tutar)]);
-  const shRows=(D.sabit_harcamalar||[]).map(r=>[esc(trh(r.tarih)),esc(r.kalem_adi),esc(r.kategori||"-"),esc(r.aciklama||"-"),tl(r.tutar)]);
-
-  const pa=$("#printArea");
-  pa.innerHTML=`
-    <div class="hdr">
-      <div><h1>${esc(b.ad)} — ${yil} Yılı Detaylı Kasa Raporu</h1><div>Daire: ${n()} · Yıllık Beklenen Aidat: ${tl(bek)} · HTML v${esc(APP_VERSION)}</div></div>
-      <div style="text-align:right">${esc(now())}</div>
-    </div>
-    <div class="grid">
-      <div class="box"><small>Ana Kasa Devir</small><b>${tl(o.idev)}</b></div>
-      <div class="box"><small>Ana Kasa Gelir</small><b>${tl(o.gelir)}</b></div>
-      <div class="box"><small>Ana Kasa Gider</small><b>${tl(o.gider)}</b></div>
-      <div class="box"><small>Ana Kasa Bakiye</small><b>${tl(o.net)}</b></div>
-      <div class="box"><small>Sabit Masraf Kalan</small><b>${tl(o.skal)}</b></div>
-      <div class="box"><small>Genel Nakit Kasa</small><b>${tl(o.genel)}</b></div>
-      <div class="box"><small>Yıl Durumu</small><b>${+yb().kapali?"Kapalı":"Açık"}</b></div>
-    </div>
-    <div class="pgrid2">
-      ${svgCubuk("Aylık Aidat vs. Sabit Masraf Tahsilatı",ayAid,aySab,"Aidat","Sabit Masraf","#0284c7","#7e22ce")}
-      ${svgCubuk("Aylık Sabit Gelir vs. Sabit Gider",ayGel,ayGid,"Gelir","Gider","#16a34a","#dc2626")}
-      ${svgPasta("Gelirler Dağılımı",[["Aidat",g(daire(D.aidatlar))],["Sabit Gelir",g(D.sabit_gelirler)],["Diğer Gelir",h("GELIR")],["Sabit Masraf",o.sgel]])}
-      ${svgPasta("Giderler Dağılımı",[["Sabit Gider",g(D.rutin_giderler)],["Sabit Masraf Harcama",o.sgid],["Diğer Gider",h("GIDER")]])}
-    </div>
-    <h2>Aylık Özet</h2>${rows(["Ay","Aidat","Sabit Gelir","Sabit Gider","Sabit Masraf Tahsilat"],ayRows)}
-    <h2>Daire Bazlı Aidat & Sabit Masraf</h2>${rows(["No","Sakin","Toplam Aidat","Kalan Fark","Sabit Masraf"],daireRows)}
-    <h2>Daire × Ay Aidat Ödeme Tablosu</h2>${aidatMatrisHtml}
-    <h2>Diğer Gelir / Gider Hareketleri (Ana Kasa)</h2>${rows(["Tarih","Kasa","Tür","Kategori","Açıklama","Tutar"],harRows.length?harRows:[["-","-","-","-","Kayıt yok",tl(0)]])}
-    <h2>Sabit Masraf Harcamaları</h2>${rows(["Tarih","Kalem","Kategori","Açıklama","Tutar"],shRows.length?shRows:[["-","-","-","Kayıt yok",tl(0)]])}
-  `;
-  setTimeout(()=>window.print(),150);
-}
-
-function whatsappPaylas(){
-  const o=ozet(),b=bina()?.ad||"Apartman",bek=(+yb().varsayilan_aidat||600)*12;
-  const eksikler=nolar().filter(d=>(bek-top_((D.aidatlar||[]).filter(r=>r.daire_no==d)))>0);
-  const metin=[
-    `*${b} — ${yil} Kasa Özeti* (v${APP_VERSION})`,
-    `• Ana Kasa Bakiye: *${tl(o.net)}*`,
-    `• Sabit Masraf Kalan: ${tl(o.skal)}`,
-    `• Genel Nakit Kasa: *${tl(o.genel)}*`,
-    eksikler.length?`• Aidat eksiği olan daireler: ${eksikler.map(d=>"D"+d).join(", ")}`:`• Tüm dairelerin aidatı tam.`
-  ].join("\n");
-  navigator.clipboard?.writeText(metin).catch(()=>{});
-  const url="https://wa.me/?text="+encodeURIComponent(metin);
-  const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.click();
-}
-
-function cubuk(baslik,a,b,ad1,ad2,c1,c2){
-  const x=AY.map((_,i)=>top_((D[a]||[]).filter(r=>r.ay==i+1))),y=AY.map((_,i)=>top_((D[b]||[]).filter(r=>r.ay==i+1))),m=Math.max(1,...x,...y);
-  return cer(baslik,c1,`<small style="color:${c1}">■ ${ad1}</small> <small style="color:${c2}">■ ${ad2}</small><div style="display:flex;gap:6px;height:145px;background:#080c17;padding:8px;border-radius:10px;border:1px solid var(--line);margin-top:6px">${AY.map((ay,i)=>`<div style="flex:1;display:flex;flex-direction:column"><div style="flex:1;display:flex;align-items:flex-end;gap:2px"><i title="${tl(x[i])}" style="flex:1;height:${x[i]/m*100}%;background:${c1};border-radius:4px 4px 0 0"></i><i title="${tl(y[i])}" style="flex:1;height:${y[i]/m*100}%;background:${c2};border-radius:4px 4px 0 0"></i></div><small style="font-size:10px;text-align:center;color:var(--muted)">${ay.slice(0,3)}</small></div>`).join("")}</div>`);
-}
-function dilim(baslik,l){
-  l=l.filter(x=>x[1]>0);const s=l.reduce((a,x)=>a+x[1],0),R=["#38bdf8","#10b981","#f59e0b","#ef4444","#8b5cf6","#14b8a6","#6366f1","#64748b"];let p=0;
-  const g=l.map((x,i)=>`${R[i%8]} ${p}% ${p+=x[1]/s*100}%`);
-  return cer(baslik,"#8b5cf6",s?`<div style="display:flex;flex-wrap:wrap;gap:18px;align-items:center"><div style="width:170px;height:170px;border-radius:50%;background:conic-gradient(${g});box-shadow:0 0 24px rgba(0,0,0,.6)"></div><div>${l.map((x,i)=>`<div style="color:${R[i%8]};font-weight:700;margin:3px 0">■ ${esc(x[0])}: ${tl(x[1])}</div>`).join("")}</div></div>`:"Veri yok");
-}
-function grafik(){
-  const o=ozet(),g=t=>top_(t||[]),h=t=>g((D.hareketler||[]).filter(r=>r.hareket_tipi==t));
-  if(pasta)return dilim("GELİRLER",[["Aidat",g(daire(D.aidatlar))],["Sabit Gelir",g(D.sabit_gelirler)],["Diğer Gelir",h("GELIR")],["Sabit Masraf Gelir",o.sgel]])+dilim("GİDERLER",[["Sabit Gider",g(D.rutin_giderler)],["Sabit Masraf Harcama",o.sgid],["Diğer Gider",h("GIDER")]]);
-  const k=[["Ana Kasa Bakiye",o.net,"#10b981"],["Sabit Gelir",g(D.sabit_gelirler),"#06b6d4"],["Sabit Gider",g(D.rutin_giderler),"#f97316"],["Sabit Masraf Gelir",o.sgel,"#22c55e"],["Sabit Masraf Harcanan",o.sgid,"#ef4444"],["Sabit Masraf Kalan",o.skal,"#a855f7"]],m=Math.max(1,...k.map(x=>Math.abs(x[1])));
-  return cubuk("Aidat vs. Sabit Masraf Tahsilatı","aidatlar","sabit_tahsilat","Aidat","Sabit Masraf","#06b6d4","#a855f7")
-    +cubuk("Sabit Gelir vs. Sabit Gider","sabit_gelirler","rutin_giderler","Gelir","Gider","#06b6d4","#f97316")
-    +cer("Kasalar Dağılımı","#38bdf8",k.map(([l,v,r])=>`<div><small>${esc(l)}: <b style="color:${r}">${tl(v)}</b></small><div class="bar-wrap"><div class="bar-fill" style="width:${Math.abs(v)/m*100}%;background:${v<0?"#ef4444":r}"></div></div></div>`).join(""));
-}
-
-async function yedek(sessizLog=false){
-  if(!window.initSqlJs)await new Promise((ok,no)=>{const s=document.createElement("script");s.src=CDN+"sql-wasm.js";s.onload=ok;s.onerror=()=>no(Error("SQLite indirilemedi"));document.head.append(s)});
-  const SQL=await initSqlJs({locateFile:f=>CDN+f}),db=new SQL.Database();
-  for(const[t,sema]of Object.entries(TBL)){
-    db.run(`CREATE TABLE ${t}(${sema})`);
-    const cols=sema.split(",PRIMARY KEY")[0].split(",").map(c=>c.split(" ")[0]);
-    let o=0,p;
-    do{p=await api(t,`?limit=1000&offset=${o}`);p.forEach(r=>db.run(`INSERT OR REPLACE INTO ${t}(${cols}) VALUES(${cols.map(()=>"?")})`,cols.map(c=>r[c]??null)));o+=p.length}while(p.length==1000);
+const durum=()=>run(async()=>{
+  try{
+    await api("binalar","?select=id&limit=1");
+    alert(`Durum: ● Bağlandı\nHTML Versiyon: v${APP_VERSION}\nURL: ${get("url")}\nSon Ping: ${lastPing}\nSon Yedek: ${sonYedek}`);
+  }catch(e){
+    alert(`Durum: ● Bağlantı Yok\nHTML Versiyon: v${APP_VERSION}\nHata: ${e.message}`);
   }
-  const veri=db.export(),ad=`apartman_kasa_${now().replace(" ","_").replace(/:/g,"-")}.db`;db.close();
-  sonYedek="Yerel backup alındı ("+now().slice(11)+")";
-  indirDosya(ad,veri,"application/octet-stream");
-  if(!sessizLog)await logYaz("YEDEK","Yerel Backup",ad);
-}
-
-async function loglar(){
-  const l=await api("islem_loglari","?order=id.desc&limit=500");
-  const f=l.filter(r=>(lt=="TÜMÜ"||r.tur==lt)&&`${r.detay} ${r.bolum} ${r.bina_adi} ${r.zaman}`.toLowerCase().includes(la.toLowerCase()));
-  $("#m").innerHTML=cer("LOG FİLTRE","#38bdf8",`<div class="r"><select onchange="lt=this.value;run(loglar)">${"TÜMÜ EKLE GÜNCELLE SİL AYAR DEVİR GEÇİŞ YEDEK UYGULAMA".split(" ").map(x=>`<option ${x==lt?"selected":""}>${x}`).join("")}</select><input placeholder="Ara" value="${esc(la)}" oninput="la=this.value;run(loglar)"><button onclick="run(loglar)">Yenile</button></div>`)
-    +table(["No","Zaman","Bina","Yıl","Tür","Bölüm","Detay"],f.map(r=>[r.id,esc(r.zaman),esc(r.bina_adi||"-"),r.yil||"-",esc(r.tur),esc(r.bolum),esc(r.detay)]));
-}
-
-function durum(){
-  $("#m").innerHTML=cer("Bağlantı & Sistem Durumu","#14b8a6",`<p>HTML Versiyon: <b>${esc(APP_VERSION)}</b> · URL: <b>${esc(get("url")||"-")}</b></p><p>Son Ping: <b>${lastPing}</b> · Backup: <b>${esc(sonYedek)}</b></p><button onclick="run(load)">Şimdi Test Et</button>`);
-}
-
-function dbIslem(){
-  const raporHtml=sonSilmeRaporu
-    ?`<div class="sonuc-box ${sonSilmeRaporu.startsWith("BAŞARILI")?"sonuc-ok":"sonuc-err"}">${esc(sonSilmeRaporu)}</div>`
-    :"";
-  $("#m").innerHTML=cer("VERİTABANI İŞLEMLERİ","#ef4444",`
-    <p>Yedekten geri yükle (.db): <input type="file" accept=".db" onchange="const f=this.files[0];this.value='';if(f)run(()=>geriYukle(f))"></p>
-    <div class="r" style="margin-top:8px">
-      <button class="warn" onclick="yilSil(true)">${yil} Yılını Sil (Devri ${yil+1}'e Aktar)</button>
-      <button class="ghost" onclick="yilSil(false)">${yil} Yılını Sil (Devir Aktarma)</button>
-      <button class="del" onclick="dbSil(false)">Komple DB Sil (Yedeksiz Hızlı)</button>
-      <button class="del" onclick="dbSil(true)">Komple DB Sil + Backup</button>
-    </div>
-    ${raporHtml}
-  `);
-}
-
-async function silmeDogrula(tablolar,filtreFn){
-  const detay=[];
-  for(const t of tablolar){
-    const col=(t=="binalar"||t=="islem_loglari")?"id":"bina_id";
-    const q=filtreFn?filtreFn(t):`?select=${col}&limit=1000`;
-    try{
-      const rows=await api(t,q);
-      detay.push({tablo:t,kalan:rows.length,hata:""});
-    }catch(e){
-      detay.push({tablo:t,kalan:-1,hata:e.message});
-    }
-  }
-  return detay;
-}
-
-async function bosaltTablo(t){
-  if(t=="binalar"){
-    try{await bosalt(t,"id=gte.0");return}catch(_){}
-    try{await bosalt(t,"id=not.is.null");return}catch(_){}
-    const rows=await api(t,"?select=id&limit=1000");
-    for(const r of rows)await bosalt(t,`id=eq.${r.id}`);
-    return;
-  }
-  const col=t=="islem_loglari"?"id":"bina_id";
-  await bosalt(t,`${col}=gte.0`);
-}
-
-async function hepsiniSilDetayli(){
-  const rapor=[];
-  for(const t of SIL_SIRA){
-    try{
-      await bosaltTablo(t);
-      rapor.push(`${t}: DELETE OK`);
-    }catch(e){
-      rapor.push(`${t}: HATA -> ${e.message}`);
-    }
-  }
-  return rapor;
-}
-
-function yilSil(devirAktar){
-  const msg=devirAktar
-    ?`${bina().ad} - ${yil} yılının kapanış devri ${yil+1}'e aktarılacak, ardından ${yil} verileri silinecek. Devam?`
-    :`${bina().ad} - ${yil} yılına ait TÜM kayıtlar (devir dahil) silinecek. ${yil+1} devri etkilenmez. Devam?`;
-  if(!confirm(msg))return;
-  (async()=>{
-    let yedekNot="Yedek atlandı.";
-    try{await yedek(true);yedekNot="Yedek alındı.";await new Promise(r=>setTimeout(r,200))}catch(e){
-      yedekNot="Yedek alınamadı: "+e.message;
-    }
-    const o=ozet(),va=+yb().varsayilan_aidat||600,vt=+sk().varsayilan_tahsilat||500;
-    if(devirAktar){
-      await upsert("yil_ayarlari","bina_id,yil",{bina_id:bid,yil:yil+1,isletme_devir:o.net,demirbas_devir:0,varsayilan_aidat:va,kapali:0});
-      await upsert("sabit_kasa_ayar","bina_id,yil",{bina_id:bid,yil:yil+1,devir_bakiye:o.skal,varsayilan_tahsilat:vt});
-    }
-    const f=`bina_id=eq.${bid}&yil=eq.${yil}`;
-    const yilTablolari=["aidatlar","sabit_tahsilat","rutin_giderler","sabit_gelirler","hareketler","sabit_harcamalar","yil_ayarlari","sabit_kasa_ayar"];
-    const silRapor=[];
-    for(const t of yilTablolari){
-      try{await bosalt(t,f);silRapor.push(`${t}: DELETE OK`)}catch(e){silRapor.push(`${t}: HATA -> ${e.message}`)}
-    }
-    const dogrula=await silmeDogrula(yilTablolari,()=>`?${f}&select=bina_id&limit=1000`);
-    const sorun=dogrula.filter(x=>x.kalan!==0);
-    const basarili=!sorun.length && !silRapor.some(x=>x.includes("HATA"));
-    sonSilmeRaporu=(basarili?"BAŞARILI":"BAŞARISIZ")+` (${yil} Yıl Silme · ${yedekNot})\n`
-      +silRapor.join("\n")+"\n\nDoğrulama:\n"
-      +dogrula.map(x=>x.kalan<0?`${x.tablo}: kontrol hatası (${x.hata})`:`${x.tablo}: ${x.kalan} kalan`).join("\n");
-    try{await load()}catch(_){}
-    if(basarili){await logYaz("SİL","Yıl Bazlı Silme",`${yil} silindi ve doğrulandı`)}
-    dbIslem();
-    setTimeout(()=>alert(sonSilmeRaporu),50);
-  })();
-}
-
-async function bosalt(t,f){await api(t,"?"+f,"DELETE",undefined,"return=minimal")}
-async function hepsiniSil(){
-  for(const t of SIL_SIRA)await bosaltTablo(t);
-}
-function dbSil(yedekAl=false){
-  if(!confirm("Supabase'deki TÜM veriler (binalar dahil) silinecek. Emin misiniz?"))return;
-  (async()=>{
-    let yedekNot="Yedek atlandı.";
-    if(yedekAl){
-      try{await yedek(true);yedekNot="Yedek alındı.";await new Promise(r=>setTimeout(r,200))}
-      catch(e){yedekNot="Yedek alınamadı: "+e.message}
-    }
-    const silRapor=await hepsiniSilDetayli();
-    const dogrula=await silmeDogrula(SIL_SIRA);
-    const sorun=dogrula.filter(x=>x.kalan!==0);
-    const basarili=!sorun.length && !silRapor.some(x=>x.includes("HATA"));
-    sonSilmeRaporu=(basarili?"BAŞARILI":"BAŞARISIZ")+` (Komple DB Sil · ${yedekNot})\n`
-      +silRapor.join("\n")+"\n\nDoğrulama:\n"
-      +dogrula.map(x=>x.kalan<0?`${x.tablo}: kontrol hatası (${x.hata})`:`${x.tablo}: ${x.kalan} kalan`).join("\n");
-    bid=undefined;D={};B=[];
-    try{await load()}catch(_){}
-    dbIslem();
-    setTimeout(()=>alert(sonSilmeRaporu),50);
-  })();
-}
-async function geriYukle(dosya){
-  if(!window.initSqlJs)await new Promise((ok,no)=>{const s=document.createElement("script");s.src=CDN+"sql-wasm.js";s.onload=ok;s.onerror=()=>no(Error("SQLite indirilemedi"));document.head.append(s)});
-  const SQL=await initSqlJs({locateFile:f=>CDN+f}),db=new SQL.Database(new Uint8Array(await dosya.arrayBuffer())),veri={};
-  for(const t of SIRA){const s=db.prepare("SELECT * FROM "+t),a=[];while(s.step())a.push(s.getAsObject());s.free();veri[t]=a}db.close();
-  if(!veri.binalar?.length)throw Error("Yedekte bina yok.");
-  if(!confirm(`${dosya.name} geri yüklenecek. Mevcut veriler silinsin mi?`))return;
-  await yedek(true);await hepsiniSil();const map={};
-  const hazir=a=>a.map(r=>{const o={...r};delete o.id;return o});
-  for(const b of veri.binalar){const[n2]=await api("binalar","","POST",hazir([b])[0]);map[b.id]=n2.id}
-  for(const t of [...SIRA].reverse().slice(1)){const a=(veri[t]||[]).map(r=>({...r,bina_id:map[r.bina_id]??r.bina_id}));for(let i=0;i<a.length;i+=500)await api(t,"","POST",hazir(a.slice(i,i+500)),"return=minimal")}
-  bid=undefined;await load();alert("Geri yükleme tamamlandı.");
-}
+});
 
 function cikis(){
-  run(async()=>{
-    await logYaz("UYGULAMA","Çıkış","Güvenli Çıkış");
-    let s="Backup atlandı";
-    try{await yedek(true);s="Yerel SQLite backup alındı."}catch(e){s="Backup hatası: "+e.message}
-    document.body.innerHTML=`<div style="padding:32px;color:#e6edf7"><h3>Çıkış yapıldı</h3><p>${esc(s)}</p></div>`;
-  });
-}
-
-function draw(){
-  const o=ozet();
-  $("#bs").innerHTML=B.map(b=>`<option value="${b.id}" ${b.id==bid?"selected":""}>${esc(b.ad)} (${b.daire_sayisi} D)</option>`).join("");
-  $("#nv").innerHTML=TABS.map((t,i)=>`<button class="${i==tab?"on":""}" onclick="tab=${i};draw()">${esc(t)}</button>`).join("");
-  const m=$("#m");
-  if(tab==0){
-    m.innerHTML=
-      cer("Ana Kasa / İşletme Kasası","#38bdf8",`<div class="g kasa-4">${kutu("Ana Kasa Bakiye",o.net,"#047857,#10b981","bakiye")}${kutu("Önceki Yıldan Devir",o.idev,"#334155,#475569")}${kutu("Toplam Gelir",o.gelir,"#0e7490,#06b6d4")}${kutu("Toplam Gider",o.gider,"#b45309,#f97316")}</div>`)+
-      cer("Sabit Masraf Kasası","#8b5cf6",`<div class="g kasa-4">${kutu("Kalan",o.skal,"#5b21b6,#8b5cf6","bakiye")}${kutu("Devir",o.sdev,"#334155,#475569")}${kutu("Toplam Gelir",o.sgel,"#0e7490,#06b6d4")}${kutu("Harcamalar",o.sgid,"#b45309,#f97316")}</div>`)+
-      cer("Fiziki Toplam Kasa","#10b981",`<div class="g">${kutu("Ana Kasa Nakit",o.genel,"#065f46,#10b981","bakiye")}</div>`)+
-      cer("Son İşlemler","#64748b",sonTablo());
-  }else if(tab==1){
-    m.innerHTML=cer(`Aidat Çizelgesi (${n()} Daire)`,"#38bdf8",`<div class="r" style="margin-bottom:8px"><label><input type="checkbox" ${hizli?"checked":""} onchange="hizli=this.checked"> Tek dokunuşla öde/sıfırla</label><button class="ghost" onclick="sakinler()">Daire Sakinleri</button></div>`+matris("aidatlar",nolar(),"daire_no"));
-  }else if(tab==2){
-    m.innerHTML=cer("Aylık Sabit Gider","#f97316",`<div class="r" style="margin-bottom:8px"><button class="del" onclick="kalemEkle('sabit_gider_kalemleri')">+ Gider Kalemi</button></div>`+matris("rutin_giderler",kalemler("rutin_giderler"),"kategori"));
-  }else if(tab==3){
-    m.innerHTML=cer("Aylık Sabit Gelir","#06b6d4",`<div class="r" style="margin-bottom:8px"><button class="ok" onclick="kalemEkle('sabit_gelir_kalemleri')">+ Gelir Kalemi</button></div>`+matris("sabit_gelirler",kalemler("sabit_gelirler"),"kategori"));
-  }else if(tab==4){
-    const hg=top_((D.hareketler||[]).filter(r=>r.hareket_tipi=="GELIR"));
-    const hd=top_((D.hareketler||[]).filter(r=>r.hareket_tipi=="GIDER"));
-    m.innerHTML=cer("Diğer Gelir / Gider","#38bdf8",
-      `<div class="g" style="margin-bottom:12px">${kutu("Diğer Gelir Toplamı",hg,"#047857,#10b981")}${kutu("Diğer Gider Toplamı",hd,"#991b1b,#dc2626")}${kutu("Net Fark",hg-hd,"#0e7490,#0284c7","bakiye")}</div>`
-      +form("hareketler",fld("İşlem Türü",sel("hareket_tipi",[["GIDER","Gider (-)"],["GELIR","Gelir (+)"]])) ,"Hareket Ekle")
-      +liste("hareketler",r=>`<span class="badge ${r.hareket_tipi=="GELIR"?"badge-gelir":"badge-gider"}">${r.hareket_tipi=="GELIR"?"GELİR":"GİDER"}</span> ${esc(r.kategori)}`)
-    );
-  }else if(tab==5){
-    m.innerHTML=cer(`Sabit Masraf Kasası (${n()} Daire)`,"#8b5cf6",`<div class="g" style="margin-bottom:10px">${kutu("Toplam Gelir",o.sgel,"#0e7490,#06b6d4")}${kutu("Harcanan",o.sgid,"#b45309,#f97316")}${kutu("Kalan",o.skal,"#5b21b6,#8b5cf6")}</div>`+matris("sabit_tahsilat",nolar(),"daire_no")+"<br>"+form("sabit_harcamalar",fld("Kalem / Ürün / Makine",'<input name="kalem_adi" placeholder="Örn: Hidrofor / Kamera" required>')+fld("Masraf Grubu",'<input name="kategori" list="shkat" value="Makine / Ekipman">'),"Harcama Ekle")+liste("sabit_harcamalar",r=>esc(r.kalem_adi)));
-  }else if(tab==6){
-    m.innerHTML=cer("Raporlar & Grafikler","#38bdf8",`<div class="r" style="margin-bottom:8px"><button class="ok" onclick="pdfRapor()">PDF Rapor</button><button class="teal" onclick="whatsappPaylas()">WhatsApp'a Gönder</button><button class="ghost" onclick="navigator.clipboard.writeText(raporMetin())">Özeti Kopyala</button><button class="${!pasta?"pur":"ghost"}" onclick="pasta=false;draw()">Çubuk</button><button class="${pasta?"pur":"ghost"}" onclick="pasta=true;draw()">Pasta</button></div>`)+grafik();
-  }else{
-    m.textContent="Yükleniyor...";run(loglar);
+  if(confirm("Uygulamadan çıkılsın mı?")){
+    logYaz("UYGULAMA","Çıkış","Web arayüzü kapatıldı");
+    window.close();
+    document.body.innerHTML="<h2 style='padding:30px;color:#fff'>Güvenli çıkış yapıldı. Sekmeyi kapatabilirsiniz.</h2>";
   }
 }
 
-async function kalemEkle(t){
-  modal("Yeni Kalem",[{name:"kalem_adi",label:"Kalem Adı",required:true}],async fd=>{
-    await run(async()=>{await api(t,"","POST",{bina_id:bid,kalem_adi:fd.kalem_adi.trim()});await logYaz("EKLE",t,fd.kalem_adi.trim());await load()});
+function sortBind(){
+  document.querySelectorAll("th").forEach((th,i)=>th.onclick=()=>{
+    const tb=th.closest("table").tBodies[0],rows=[...tb.rows],tot=rows.at(-1)?.cells[0]?.textContent=="TOPLAM"?rows.pop():null,asc=th.d=!th.d;
+    rows.sort((a,b)=>asc?a.cells[i].textContent.localeCompare(b.cells[i].textContent,"tr",{numeric:true}):b.cells[i].textContent.localeCompare(a.cells[i].textContent,"tr",{numeric:true}));
+    tb.append(...rows,...(tot?[tot]:[]));
   });
 }
 
-function yillar(){
-  const maxY=Math.max(new Date().getFullYear()+1,yil+1);
-  $("#ys").innerHTML=Array.from({length:maxY-2020+1},(_,i)=>2020+i).map(y=>`<option ${y==yil?"selected":""}>${y}</option>`).join("");
-}
-yillar();
 $("#bs").onchange=e=>{bid=+e.target.value;run(load)};
 $("#ys").onchange=e=>{yil=+e.target.value;run(load)};
-setInterval(()=>{if(get("url")&&!document.hidden)api("binalar","?select=id&limit=1").catch(()=>{})},15000);
-get("url")?run(load):supabaseAyar();
+setInterval(()=>get("url")&&get("key")&&api("binalar","?select=id&limit=1").catch(()=>{}),15000);
+get("url")&&get("key")?run(load):supabaseAyar();
 </script>
 </body>
 </html>
