@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Apartman Kasa">
-<meta name="app-version" content="1.97">
+<meta name="app-version" content="1.98">
 <title>Apartman Kasa</title>
 <style>
 :root{
@@ -138,6 +138,7 @@ main{padding:12px;max-width:1600px;margin:0 auto}
   .g,.g.kasa-4{grid-template-columns:minmax(0,1fr)}
   .f{grid-template-columns:minmax(0,1fr)}
   .f-submit button{width:100%}
+  .modal-act button{flex:1 1 0}
   td .ghost,td .del{padding:6px 8px;font-size:12px}
 }
 .w{
@@ -167,7 +168,7 @@ tr:hover td{background:rgba(56,189,248,.08)}
 .modal label{display:grid;gap:4px;font-size:12px;color:var(--muted);font-weight:700}
 .modal-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:2px}
 .modal-tools button{white-space:normal;padding:9px 8px;font-size:12px}
-.modal-act{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:6px}
+.modal-act{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start;margin-top:6px}
 .modal-note{font-size:12px;color:#93c5fd;min-height:18px}
 .sonuc-box{
   margin-top:12px;padding:12px;border-radius:12px;border:1px solid var(--line);
@@ -316,9 +317,9 @@ function modal(title,fields,onSubmit,extraBtns=[],topTools=[]){
     ${fields.map(f=>`<label>${esc(f.label)}<input name="${f.name}" type="${f.type||"text"}" ${f.step?`step="${f.step}"`:""} value="${esc(f.value??"")}" ${f.required?"required":""} ${f.readonly?"readonly":""}></label>`).join("")}
     <div class="modal-note" id="mnote"></div>
     <div class="modal-act">
-      ${extraBtns.map((b,i)=>`<button type="button" class="${b.cls||"teal"}" data-eb="${i}">${esc(b.label)}</button>`).join("")}
       <button type="button" class="ghost" onclick="closeModal()">İptal</button>
       <button class="ok" type="submit">Kaydet</button>
+      ${extraBtns.map((b,i)=>`<button type="button" class="${b.cls||"teal"}" data-eb="${i}">${esc(b.label)}</button>`).join("")}
     </div>
   </form></div>`;
   topTools.forEach((b,i)=>{
