@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Apartman Kasa">
-<meta name="app-version" content="1.89">
+<meta name="app-version" content="1.91">
 <title>Apartman Kasa</title>
 <style>
 :root{
@@ -215,6 +215,11 @@ const TBL={
   islem_loglari:"id INTEGER PRIMARY KEY,zaman TEXT,bina_id INTEGER,bina_adi TEXT,yil INTEGER,tur TEXT,bolum TEXT,detay TEXT"
 };
 const SIRA=Object.keys(TBL).reverse();
+const SIL_SIRA=[
+  "aidatlar","sabit_tahsilat","rutin_giderler","sabit_gelirler",
+  "hareketler","sabit_harcamalar","sabit_gider_kalemleri","sabit_gelir_kalemleri",
+  "yil_ayarlari","sabit_kasa_ayar","daireler","binalar","islem_loglari"
+];
 const CDN="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/";
 
 let B=[],bid,yil=new Date().getFullYear(),tab=0,D={},hizli=false,pasta=false,lt="TÜMÜ",la="",sonYedek="Henüz alınmadı",lastPing="-";
@@ -686,30 +691,67 @@ function dbIslem(){
   `);
 }
 
+async function silmeDogrula(tablolar,filtreFn){
+  const kalanlar=[];
+  for(const t of tablolar){
+    const col=(t=="binalar"||t=="islem_loglari")?"id":"bina_id";
+    const q=filtreFn?filtreFn(t):`?select=${col}&limit=1000`;
+    const rows=await api(t,q);
+    if(rows.length)kalanlar.push(`${t}: ${rows.length} kayıt`);
+  }
+  return kalanlar;
+}
+
 function yilSil(devirAktar){
   const msg=devirAktar
     ?`${bina().ad} - ${yil} yılının kapanış devri ${yil+1}'e aktarılacak, ardından ${yil} verileri silinecek. Devam?`
     :`${bina().ad} - ${yil} yılına ait TÜM kayıtlar (devir dahil) silinecek. ${yil+1} devri etkilenmez. Devam?`;
   if(!confirm(msg))return;
   run(async()=>{
-    await yedek();
+    try{await yedek()}catch(e){if(!confirm("Yedek alınamadı ("+e.message+"). Yine de silinsin mi?"))return}
     const o=ozet(),va=+yb().varsayilan_aidat||600,vt=+sk().varsayilan_tahsilat||500;
     if(devirAktar){
       await upsert("yil_ayarlari","bina_id,yil",{bina_id:bid,yil:yil+1,isletme_devir:o.net,demirbas_devir:o.dnet,varsayilan_aidat:va,kapali:0});
       await upsert("sabit_kasa_ayar","bina_id,yil",{bina_id:bid,yil:yil+1,devir_bakiye:o.skal,varsayilan_tahsilat:vt});
     }
     const f=`bina_id=eq.${bid}&yil=eq.${yil}`;
-    for(const t of["aidatlar","sabit_tahsilat","rutin_giderler","sabit_gelirler","hareketler","sabit_harcamalar","yil_ayarlari","sabit_kasa_ayar"]){
+    const yilTablolari=["aidatlar","sabit_tahsilat","rutin_giderler","sabit_gelirler","hareketler","sabit_harcamalar","yil_ayarlari","sabit_kasa_ayar"];
+    for(const t of yilTablolari){
       await bosalt(t,f);
     }
-    await logYaz("SİL","Yıl Bazlı Silme",`${yil} silindi (Devir aktarım: ${devirAktar?"EVET":"HAYIR"})`);
+    const kalan=await silmeDogrula(yilTablolari,()=>`?${f}&select=bina_id&limit=1000`);
+    if(kalan.length){
+      alert("Silme tamamlanamadı! Kalan kayıtlar:\n"+kalan.join("\n"));
+    }else{
+      await logYaz("SİL","Yıl Bazlı Silme",`${yil} silindi ve doğrulandı (Devir aktarım: ${devirAktar?"EVET":"HAYIR"})`);
+      alert(`${yil} yılı silme başarılı: 0 kayıt kaldı (doğrulandı).`);
+    }
     await load();
   });
 }
 
 async function bosalt(t,f){await api(t,"?"+f,"DELETE",undefined,"return=minimal")}
-async function hepsiniSil(){for(const t of SIRA)await bosalt(t,(t=="binalar"||t=="islem_loglari"?"id":"bina_id")+"=not.is.null")}
-function dbSil(){if(!confirm("Supabase'deki TÜM veriler silinecek. Önce yedek alınacak, emin misiniz?"))return;run(async()=>{await yedek();await hepsiniSil();bid=undefined;D={};await load()})}
+async function hepsiniSil(){
+  for(const t of SIL_SIRA){
+    const col=(t=="binalar"||t=="islem_loglari")?"id":"bina_id";
+    await bosalt(t,`${col}=gte.0`);
+  }
+}
+function dbSil(){
+  if(!confirm("Supabase'deki TÜM veriler silinecek. Emin misiniz?"))return;
+  run(async()=>{
+    try{await yedek()}catch(e){if(!confirm("Yedek alınamadı ("+e.message+"). Yine de silinsin mi?"))return}
+    await hepsiniSil();
+    const kalan=await silmeDogrula(SIL_SIRA);
+    if(kalan.length){
+      alert("Silme başarısız veya eksik! Supabase'de hala veri var (RLS DELETE iznini kontrol edin):\n\n"+kalan.join("\n"));
+    }else{
+      alert("Silme başarılı: Tüm tablolar doğrulandı, 0 kayıt kaldı.");
+    }
+    bid=undefined;D={};
+    await load();
+  });
+}
 async function geriYukle(dosya){
   if(!window.initSqlJs)await new Promise((ok,no)=>{const s=document.createElement("script");s.src=CDN+"sql-wasm.js";s.onload=ok;s.onerror=()=>no(Error("SQLite indirilemedi"));document.head.append(s)});
   const SQL=await initSqlJs({locateFile:f=>CDN+f}),db=new SQL.Database(new Uint8Array(await dosya.arrayBuffer())),veri={};
