@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Apartman Kasa">
-<meta name="app-version" content="1.95">
+<meta name="app-version" content="1.96">
 <title>Apartman Kasa</title>
 <style>
 :root{
@@ -22,7 +22,7 @@ body{
   color:var(--txt);font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;min-height:100vh
 }
 header{
-  position:sticky;top:0;z-index:20;background:rgba(9,13,22,.92);backdrop-filter:blur(12px);
+  position:sticky;top:0;z-index:20;background:rgba(9,13,22,.94);backdrop-filter:blur(12px);
   border-bottom:1px solid var(--line);box-shadow:0 10px 28px rgba(0,0,0,.65);padding:10px 12px;
   display:flex;flex-direction:column;gap:8px
 }
@@ -38,10 +38,10 @@ header{
   cursor:pointer;box-shadow:0 0 14px rgba(16,185,129,.2)
 }
 #dur.off{background:rgba(239,68,68,.18);color:#fca5a5;border-color:rgba(239,68,68,.5);box-shadow:0 0 14px rgba(239,68,68,.22)}
-nav{display:flex;overflow-x:auto;gap:6px;padding-bottom:2px}
+nav{display:flex;overflow-x:auto;gap:6px;padding-bottom:2px;-webkit-overflow-scrolling:touch}
 button,select,input{
-  font:inherit;border-radius:9px;border:1px solid var(--line);padding:8px 11px;
-  background:var(--panel2);color:var(--txt);outline:none;transition:.15s ease
+  font:inherit;border-radius:10px;border:1px solid var(--line);padding:9px 11px;
+  background:var(--panel2);color:var(--txt);outline:none;transition:.15s ease;min-width:0
 }
 input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,.18)}
 input[readonly]{opacity:.78;background:#0a0f1d;color:#7dd3fc;font-weight:700}
@@ -77,7 +77,7 @@ main{padding:12px;max-width:1600px;margin:0 auto}
   background:linear-gradient(90deg,rgba(255,255,255,.04),transparent);border-bottom:1px solid var(--line);
   color:#f1f5f9
 }
-.fr>.b{padding:12px}
+.fr>.b{padding:14px}
 .g{
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:stretch
 }
@@ -97,16 +97,43 @@ main{padding:12px;max-width:1600px;margin:0 auto}
 }
 .c.bakiye span{font-size:12px;font-weight:900;letter-spacing:.5px;text-transform:uppercase}
 .c.bakiye b{font-size:22px;font-weight:900}
+
+.f{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;
+  margin-bottom:14px;padding:14px;border-radius:12px;
+  background:#0a0f1d;border:1px solid var(--line)
+}
+.fld{display:flex;flex-direction:column;gap:5px;min-width:0}
+.fld>span{font-size:11px;font-weight:800;letter-spacing:.35px;text-transform:uppercase;color:#93c5fd}
+.fld input,.fld select{width:100%}
+.f-submit{grid-column:1/-1;display:flex;justify-content:flex-end;margin-top:2px}
+.f-submit button{min-width:160px;padding:10px 16px}
+.badge{
+  display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;
+  font-size:11px;font-weight:800;letter-spacing:.25px
+}
+.badge-gelir{background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(16,185,129,.45)}
+.badge-gider{background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.45)}
+
 @media (max-width:860px){
+  header .r:nth-child(2){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  header .r:nth-child(2) select{width:100%}
   .g.kasa-4{grid-template-columns:repeat(2,minmax(0,1fr))}
   .g.kasa-4 .c.bakiye{grid-column:1/-1;min-height:92px}
+  .f{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}
 }
-@media (max-width:460px){
+@media (max-width:600px){
+  main{padding:10px}
+  .fr>.b{padding:11px}
   .g,.g.kasa-4{grid-template-columns:minmax(0,1fr)}
+  .f{grid-template-columns:minmax(0,1fr)}
+  .f-submit button{width:100%}
+  td .ghost,td .del{padding:6px 8px;font-size:12px}
 }
 .w{
   overflow:auto;max-height:62vh;border-radius:12px;border:1px solid var(--line);
-  background:#0a0f1d;box-shadow:inset 0 0 0 1px rgba(255,255,255,.03)
+  background:#0a0f1d;box-shadow:inset 0 0 0 1px rgba(255,255,255,.03);
+  -webkit-overflow-scrolling:touch
 }
 table{border-collapse:collapse;width:100%}
 th{
@@ -116,7 +143,6 @@ th{
 td{border:1px solid rgba(34,48,77,.7);padding:8px 10px;font-size:13px;white-space:nowrap;text-align:right;color:#dce6f5}
 td:first-child{position:sticky;left:0;z-index:1;background:#0f172a;text-align:left;font-weight:700;color:#f8fafc}
 tr:hover td{background:rgba(56,189,248,.08)}
-.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-bottom:10px}
 .bar-wrap{background:#182238;border-radius:999px;height:12px;overflow:hidden;border:1px solid var(--line);margin:3px 0 10px}
 .bar-fill{height:100%;border-radius:999px;box-shadow:0 0 12px rgba(56,189,248,.35)}
 .modal-bg{
@@ -235,6 +261,7 @@ const tl=v=>(+v||0).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFract
 const num=v=>+String(v??"").replace(/\s+/g,"").replace(",",".");
 const top_=a=>a.reduce((s,r)=>s+(+r.tutar||0),0);
 const now=()=>new Date().toLocaleString("sv-SE");
+const nowLocalInput=()=>now().replace(" ","T");
 const trh=s=>String(s||"").replace(/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d:\d\d).*/,"$3.$2.$1 $4");
 const indirDosya=(ad,veri,tip)=>{
   const url=URL.createObjectURL(new Blob([veri],{type:tip}));
@@ -379,9 +406,19 @@ function hucre(t,ay,j){
   });
 }
 
-const sel=(a,l)=>`<select name="${a}">${l.map(x=>"<option>"+x).join("")}</select>`;
-const form=(t,f)=>`<form class="f" onsubmit="ekle(event,'${t}')">${f}<input type="datetime-local" step="1" name="tarih"><input name="kategori" list="kat" placeholder="Kategori"><input name="aciklama" placeholder="Açıklama"><input name="tutar" inputmode="decimal" placeholder="Tutar" required><button class="ok">Ekle</button></form>`;
-const liste=(t,ad)=>table(["Tarih","Kayıt","Açıklama","Tutar",""],(D[t]||[]).map(r=>[esc(trh(r.tarih)),esc(ad(r)),esc(r.aciklama),tl(r.tutar),`<button class="ghost" onclick="duzenle('${t}',${+r.id})">Düzenle</button> <button class="del" onclick="sil('${t}',${+r.id})">Sil</button>`]));
+const fld=(label,ctrl)=>`<label class="fld"><span>${esc(label)}</span>${ctrl}</label>`;
+const sel=(a,opts)=>`<select name="${a}">${opts.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select>`;
+function form(t,extraFields,btnLabel="Kaydet"){
+  return `<form class="f" onsubmit="ekle(event,'${t}')">
+    ${extraFields}
+    ${fld("Tarih / Saat",`<input type="datetime-local" step="1" name="tarih" value="${nowLocalInput()}">`)}
+    ${fld("Kategori",`<input name="kategori" list="kat" placeholder="Örn: Bakım / Onarım">`)}
+    ${fld("Açıklama",`<input name="aciklama" placeholder="Kısa açıklama">`)}
+    ${fld("Tutar (₺)",`<input name="tutar" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="0,00" required>`)}
+    <div class="f-submit"><button class="ok">${esc(btnLabel)}</button></div>
+  </form>`;
+}
+const liste=(t,ad)=>table(["Tarih","Kayıt","Açıklama","Tutar",""],(D[t]||[]).map(r=>[esc(trh(r.tarih)),ad(r),esc(r.aciklama||"-"),tl(r.tutar),`<button class="ghost" onclick="duzenle('${t}',${+r.id})">Düzenle</button> <button class="del" onclick="sil('${t}',${+r.id})">Sil</button>`]));
 
 async function ekle(e,t){
   e.preventDefault();if(!acik())return;
@@ -516,7 +553,7 @@ function binaDuzenle(){
 }
 
 function sakinler(){
-  $("#m").innerHTML=cer("Daire Sakinleri","#38bdf8",`<form class="f" onsubmit="sakinKaydet(event)">${nolar().map(i=>`<label>Daire ${i}<input name="${i}" value="${esc((D.daireler||[]).find(d=>d.daire_no==i)?.sakin_adi||"Daire "+i)}"></label>`).join("")}<button class="ok" style="grid-column:1/-1">Kaydet</button></form>`);
+  $("#m").innerHTML=cer("Daire Sakinleri","#38bdf8",`<form class="f" onsubmit="sakinKaydet(event)">${nolar().map(i=>`<label class="fld"><span>Daire ${i}</span><input name="${i}" value="${esc((D.daireler||[]).find(d=>d.daire_no==i)?.sakin_adi||"Daire "+i)}"></label>`).join("")}<div class="f-submit"><button class="ok">Kaydet</button></div></form>`);
 }
 function sakinKaydet(e){
   e.preventDefault();
@@ -840,9 +877,15 @@ function draw(){
   }else if(tab==3){
     m.innerHTML=cer("Aylık Sabit Gelir","#06b6d4",`<div class="r" style="margin-bottom:8px"><button class="ok" onclick="kalemEkle('sabit_gelir_kalemleri')">+ Gelir Kalemi</button></div>`+matris("sabit_gelirler",kalemler("sabit_gelirler"),"kategori"));
   }else if(tab==4){
-    m.innerHTML=cer("Diğer Gelir/Gider","#38bdf8",form("hareketler",sel("hareket_tipi",["GIDER","GELIR"]))+liste("hareketler",r=>`ANA KASA ${r.hareket_tipi} ${r.kategori}`));
+    const hg=top_((D.hareketler||[]).filter(r=>r.hareket_tipi=="GELIR"));
+    const hd=top_((D.hareketler||[]).filter(r=>r.hareket_tipi=="GIDER"));
+    m.innerHTML=cer("Diğer Gelir / Gider","#38bdf8",
+      `<div class="g" style="margin-bottom:12px">${kutu("Diğer Gelir Toplamı",hg,"#047857,#10b981")}${kutu("Diğer Gider Toplamı",hd,"#991b1b,#dc2626")}${kutu("Net Fark",hg-hd,"#0e7490,#0284c7","bakiye")}</div>`
+      +form("hareketler",fld("İşlem Türü",sel("hareket_tipi",[["GIDER","Gider (-)"],["GELIR","Gelir (+)"]])) ,"Hareket Ekle")
+      +liste("hareketler",r=>`<span class="badge ${r.hareket_tipi=="GELIR"?"badge-gelir":"badge-gider"}">${r.hareket_tipi=="GELIR"?"GELİR":"GİDER"}</span> ${esc(r.kategori)}`)
+    );
   }else if(tab==5){
-    m.innerHTML=cer(`Sabit Masraf Kasası (${n()} Daire)`,"#8b5cf6",`<div class="g" style="margin-bottom:10px">${kutu("Toplam Gelir",o.sgel,"#0e7490,#06b6d4")}${kutu("Harcanan",o.sgid,"#b45309,#f97316")}${kutu("Kalan",o.skal,"#5b21b6,#8b5cf6")}</div>`+matris("sabit_tahsilat",nolar(),"daire_no")+"<br>"+form("sabit_harcamalar",'<input name="kalem_adi" placeholder="Kalem / Ürün / Makine" required><input name="kategori" list="shkat" value="Makine / Ekipman">')+liste("sabit_harcamalar",r=>r.kalem_adi));
+    m.innerHTML=cer(`Sabit Masraf Kasası (${n()} Daire)`,"#8b5cf6",`<div class="g" style="margin-bottom:10px">${kutu("Toplam Gelir",o.sgel,"#0e7490,#06b6d4")}${kutu("Harcanan",o.sgid,"#b45309,#f97316")}${kutu("Kalan",o.skal,"#5b21b6,#8b5cf6")}</div>`+matris("sabit_tahsilat",nolar(),"daire_no")+"<br>"+form("sabit_harcamalar",fld("Kalem / Ürün / Makine",'<input name="kalem_adi" placeholder="Örn: Hidrofor / Kamera" required>')+fld("Masraf Grubu",'<input name="kategori" list="shkat" value="Makine / Ekipman">'),"Harcama Ekle")+liste("sabit_harcamalar",r=>esc(r.kalem_adi)));
   }else if(tab==6){
     m.innerHTML=cer("Raporlar & Grafikler","#38bdf8",`<div class="r" style="margin-bottom:8px"><button class="ok" onclick="pdfRapor()">PDF Rapor</button><button class="teal" onclick="whatsappPaylas()">WhatsApp'a Gönder</button><button class="ghost" onclick="navigator.clipboard.writeText(raporMetin())">Özeti Kopyala</button><button class="${!pasta?"pur":"ghost"}" onclick="pasta=false;draw()">Çubuk</button><button class="${pasta?"pur":"ghost"}" onclick="pasta=true;draw()">Pasta</button></div>`)+grafik();
   }else{
