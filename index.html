@@ -230,4 +230,89 @@ draw=function(){draw2();const m=$("#m"),o=ozet(),G="#475569",Y="#15803d",R="#dc2
   +cer("Son İşlemler (Sabit Masraf Kasası En Üstte — Sütun Başlığına Tıklayarak Sıralayabilirsiniz)","#334155",'<button style="background:#334155;margin-bottom:6px" onclick="draw()">Varsayılan Sıraya Dön</button>'+sonTablo());
  else if(tab<7){const f=document.createElement("div");f.innerHTML=cer(["","AİDAT TAHSİLAT ÇİZELGESİ","AYLIK SABİT GİDER TABLOSU","AYLIK SABİT GELİR TABLOSU","DİĞER GELİR/GİDER & DEMİRBAŞ","SABİT MASRAF KASASI","RAPOR & DIŞA AKTAR ARAÇLARI"][tab],K[tab],"");f.querySelector(".b").append(...m.childNodes);m.replaceChildren(f)}};
 </script>
+<script>
+const indirDosya=(ad,veri,tip)=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([veri],{type:tip}));a.download=ad;a.click()};
+const TBL={binalar:"id INTEGER PRIMARY KEY,ad TEXT UNIQUE,daire_sayisi INTEGER,not_bilgi TEXT",daireler:"id INTEGER PRIMARY KEY,bina_id INTEGER,daire_no INTEGER,sakin_adi TEXT",yil_ayarlari:"bina_id INTEGER,yil INTEGER,isletme_devir REAL,demirbas_devir REAL,varsayilan_aidat REAL,kapali INTEGER,PRIMARY KEY(bina_id,yil)",aidatlar:"bina_id INTEGER,yil INTEGER,daire_no INTEGER,ay INTEGER,tutar REAL,odeme_tarihi TEXT,PRIMARY KEY(bina_id,yil,daire_no,ay)",sabit_gider_kalemleri:"id INTEGER PRIMARY KEY,bina_id INTEGER,kalem_adi TEXT",rutin_giderler:"bina_id INTEGER,yil INTEGER,ay INTEGER,kategori TEXT,tutar REAL,tarih TEXT,PRIMARY KEY(bina_id,yil,ay,kategori)",sabit_gelir_kalemleri:"id INTEGER PRIMARY KEY,bina_id INTEGER,kalem_adi TEXT",sabit_gelirler:"bina_id INTEGER,yil INTEGER,ay INTEGER,kategori TEXT,tutar REAL,tarih TEXT,PRIMARY KEY(bina_id,yil,ay,kategori)",hareketler:"id INTEGER PRIMARY KEY,bina_id INTEGER,yil INTEGER,tarih TEXT,kasa_tipi TEXT,hareket_tipi TEXT,kategori TEXT,aciklama TEXT,tutar REAL",sabit_kasa_ayar:"bina_id INTEGER,yil INTEGER,devir_bakiye REAL,varsayilan_tahsilat REAL,PRIMARY KEY(bina_id,yil)",sabit_tahsilat:"bina_id INTEGER,yil INTEGER,daire_no INTEGER,ay INTEGER,tutar REAL,odeme_tarihi TEXT,PRIMARY KEY(bina_id,yil,daire_no,ay)",sabit_harcamalar:"id INTEGER PRIMARY KEY,bina_id INTEGER,yil INTEGER,tarih TEXT,kalem_adi TEXT,kategori TEXT,aciklama TEXT,tutar REAL",islem_loglari:"id INTEGER PRIMARY KEY,zaman TEXT,bina_id INTEGER,bina_adi TEXT,yil INTEGER,tur TEXT,bolum TEXT,detay TEXT"};
+const depo=()=>new Promise((ok,no)=>{const q=indexedDB.open("kasaYedek",1);q.onupgradeneeded=()=>q.result.createObjectStore("y");q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const istek=q=>new Promise((ok,no)=>{q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const st=async m=>(await depo()).transaction("y",m).objectStore("y");
+let sonYedek="Henüz alınmadı";
+const CDN="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/";
+yedek=async function(){
+ if(!window.initSqlJs)await new Promise((ok,no)=>{const s=document.createElement("script");s.src=CDN+"sql-wasm.js";s.onload=ok;s.onerror=()=>no(Error("SQLite kütüphanesi indirilemedi"));document.head.append(s)});
+ const SQL=await initSqlJs({locateFile:f=>CDN+f}),db=new SQL.Database();
+ for(const[t,sema]of Object.entries(TBL)){db.run(`CREATE TABLE ${t}(${sema})`);const cols=sema.split(",PRIMARY KEY")[0].split(",").map(c=>c.split(" ")[0]);let o=0,p;
+  do{p=await api(t,`?limit=1000&offset=${o}`);p.forEach(r=>db.run(`INSERT OR REPLACE INTO ${t}(${cols}) VALUES(${cols.map(()=>"?")})`,cols.map(c=>r[c]??null)));o+=p.length}while(p.length==1000)}
+ const veri=db.export(),ad=`apartman_kasa_${now().replace(" ","_").replace(/:/g,"-")}.db`;db.close();
+ await istek((await st("readwrite")).put(veri,ad));
+ const k=(await istek((await st("readonly")).getAllKeys())).sort().reverse();for(const e of k.slice(7))await istek((await st("readwrite")).delete(e));
+ sonYedek="Yerel backup alındı ("+now().slice(11)+")";indirDosya(ad,veri,"application/octet-stream");await logYaz("YEDEK","Yerel Backup","Supabase'den yerel backup alındı: "+ad);await yedekler()};
+async function yedekler(){const k=(await istek((await st("readonly")).getAllKeys())).sort().reverse();
+ $("#m").innerHTML=cer("YEREL YEDEKLER (Son 7)","#1d4ed8",k.map(a=>`<p><button onclick="yedekIndir('${a}')">İndir</button> ${a}</p>`).join("")||"Yedek yok")}
+async function yedekIndir(a){indirDosya(a,await istek((await st("readonly")).get(a)),"application/octet-stream")}
+async function logTxt(){const l=await api("islem_loglari","?order=id.asc&limit=10000");indirDosya("islem_loglari.txt",l.map(r=>`[${r.zaman}] [${r.tur}] [Bina: ${r.bina_adi&&r.bina_id!=null?`${r.bina_adi} (ID:${r.bina_id})`:r.bina_adi||"-"} | Yıl: ${r.yil??"-"}] [${r.bolum}] ${r.detay}\n`).join(""),"text/plain")}
+loglar=async function(){const l=await api("islem_loglari","?order=id.desc&limit=500");if(tab!=7)return;
+ $("#m").innerHTML=cer("LOG FİLTRE & DOSYA","#334155",`İşlem Türü: <select onchange="lt=this.value;run(loglar)">${"TÜMÜ EKLE GÜNCELLE SİL AYAR DEVİR GEÇİŞ YEDEK UYGULAMA".split(" ").map(x=>`<option ${x==lt?"selected":""}>${x}`).join("")}</select> Ara: <input value="${esc(la)}" onchange="la=this.value;run(loglar)"><br><br><button onclick="run(loglar)">Logları Yenile</button> <button style="background:#0369a1" onclick="run(logTxt)">Metin Log Dosyasını Aç (.txt)</button>`)
+ +table(["No","Tarih / Saat","Bina","Yıl","İşlem","Bölüm","Detay"],l.filter(r=>(lt=="TÜMÜ"||r.tur==lt)&&`${r.detay} ${r.bolum} ${r.bina_adi} ${r.zaman}`.toLowerCase().includes(la.toLowerCase())).map(r=>[r.id,r.zaman,r.bina_adi||"-",r.yil||"-",r.tur,r.bolum,r.detay].map(esc)))};
+indir=function(){const q=v=>/[;"\n]/.test(v=String(v??""))?`"${v.replace(/"/g,'""')}"`:v,ad=bina().ad;
+ indirDosya(`${ad.replace(/[^\p{L}\p{N}]/gu,"_").replace(/^_+|_+$/g,"")}_Kasa_Rapor_${yil}.csv`,"\ufeff"+[["Bina","Kasa","Tarih","Tür","Kategori","Açıklama","Tutar"],...D.hareketler.map(r=>[ad,r.kasa_tipi,r.tarih,r.hareket_tipi,r.kategori,r.aciklama,r.tutar])].map(x=>x.map(q).join(";")).join("\r\n"),"text/csv")};
+function ayDuzenle(t,ay){if(!acik())return;const k=kalemler(t);$("#m").innerHTML=cer(`${AY[ay-1]} ${yil}`,"#334155",`<form class="f" onsubmit="ayKaydet(event,'${t}',${ay})">${k.map((a,i)=>`<label>${esc(a)} (₺): <input name="${i}" inputmode="decimal" value="${D[t].find(r=>r.ay==ay&&r.kategori==a)?.tutar??0}"></label>`).join("")}<button class="on">Kaydet</button></form>`);scrollTo(0,0)}
+function ayKaydet(e,t,ay){e.preventDefault();const k=kalemler(t),p=[...new FormData(e.target)].map(([i,v])=>({bina_id:bid,yil,ay,kategori:k[i],tutar:num(v),tarih:now()}));if(p.some(x=>!(x.tutar>=0)))return alert("Geçersiz tutar");run(async()=>{await upsert(t,"bina_id,yil,ay,kategori",p);await load()})}
+function durum(){$("#m").innerHTML=cer($("#dur").textContent,"#0369a1",`<p>Project URL: ${esc(get("url"))}<br>Otomatik kontrol: her 15 saniyede bir<br>Yerel Backup Durumu: ${sonYedek}</p><button onclick="run(load)">Şimdi Test Et</button> <button onclick="run(yedekler)">Yerel Yedekler</button>`);scrollTo(0,0)}
+$("#dur").onclick=durum;
+setInterval(()=>{if(get("url")&&!document.hidden)api("binalar","?select=id&limit=1").catch(()=>{})},15000);
+const load0=load;
+load=async function(){await load0();if(!bina())return;const e=[];
+ if(!D.yil_ayarlari.length)e.push(api0("yil_ayarlari","","POST",{bina_id:bid,yil,isletme_devir:0,demirbas_devir:0,varsayilan_aidat:600,kapali:0}));
+ if(!D.sabit_kasa_ayar.length)e.push(api0("sabit_kasa_ayar","","POST",{bina_id:bid,yil,devir_bakiye:0,varsayilan_tahsilat:500}));
+ if(e.length){await Promise.all(e);await load0()}};
+const draw3=draw;
+draw=function(){draw3();const m=$("#m"),b=m.querySelector(".b");
+ if(tab==1)b.insertAdjacentHTML("afterbegin",`<button style="background:#b45309" onclick="binaDuzenle()">Daire Sayısını Değiştir</button> `);
+ if(tab==2||tab==3){const t=tab==2?"rutin_giderler":"sabit_gelirler";m.querySelectorAll("table tr").forEach((r,i)=>{if(i>=1&&i<=12){r.cells[0].style.textDecoration="underline";r.cells[0].onclick=()=>ayDuzenle(t,i)}});b.insertAdjacentHTML("afterbegin","<p>Ay adına dokunun: o ayın tüm kalemlerini düzenleyin.</p>")}
+ if(tab==5){const f=m.querySelector("form");f.elements.kalem_adi.placeholder="Kalem / Ürün / Makine";const k=f.elements.kategori;k.removeAttribute("list");k.setAttribute("list","shkat");k.value="Makine / Ekipman"}};
+document.body.insertAdjacentHTML("beforeend",`<datalist id="shkat">${["Makine / Ekipman","Ürün / Malzeme","Güvenlik / Kamera / Alarm","Çevre / Bahçe / Altyapı","Sabit Masraf"].map(x=>"<option>"+x).join("")}</datalist>`);
+if(get("url"))setTimeout(()=>logYaz("UYGULAMA","Sistem","Uygulama başlatıldı (mobil - Ana DB: Supabase)"),2000);
+</script>
+<style>tr.sec td{background:#bfdbfe!important}</style>
+<script>
+const draw4=draw;
+draw=function(){draw4();if(tab!=4&&tab!=5)return;
+ const t=tab==4?"hareketler":"sabit_harcamalar",ad=tab==4?"Kaydı":"Harcamayı",tb=[...$("#m").querySelectorAll(".w table")].pop();
+ let secili=null;
+ [...tb.rows].forEach((r,i)=>{const h=r.cells[r.cells.length-1];if(i){const id=+h.innerHTML.match(/sil\('\w+',(-?\d+)\)/)[1];
+  r.onclick=()=>{[...tb.rows].forEach(x=>x.classList.remove("sec"));r.classList.add("sec");secili=id};r.ondblclick=()=>duzenle(t,id)}h.remove()});
+ const bar=document.createElement("div");bar.className="r";
+ [[`Seçili ${ad} Düzenle`,"#1d4ed8",duzenle],[`Seçili ${ad} Sil`,"#b91c1c",sil]].forEach(([y,c,f])=>{const b=document.createElement("button");b.textContent=y;b.style.background=c;b.onclick=()=>secili==null?alert("Önce listeden bir satır seçin."):f(t,secili);bar.append(b)});
+ tb.parentNode.before(bar)};
+</script>
+<script>
+duzenle=function(t,id){if(!acik())return;const r=D[t].find(r=>r.id==id),v=prompt("Yeni tutar (₺):",r.tutar);if(v===null)return;const tutar=num(v);if(!(tutar>=0.01))return alert("Geçerli pozitif tutar girin.");run(async()=>{await api(t,"?id=eq."+id,"PATCH",{tutar});await load()})};
+ayKaydet=function(e,t,ay){e.preventDefault();const k=kalemler(t),p=[...new FormData(e.target)].map(([i,v])=>({bina_id:bid,yil,ay,kategori:k[i],tutar:num(v||0),tarih:now()}));if(p.some(x=>!(x.tutar>=0)))return alert("Geçersiz tutar");
+ run(async()=>{await api0(t,"?on_conflict=bina_id,yil,ay,kategori","POST",p,"resolution=merge-duplicates,return=representation");await logYaz("GÜNCELLE",t=="rutin_giderler"?"Aylık Sabit Gider":"Aylık Sabit Gelir",AY[ay-1]+" kalemleri güncellendi");await load()})};
+ayarlar=function(){const b=yb(),o={bina_id:bid,yil,kapali:+b.kapali||0};for(const[k,ad,d]of[["varsayilan_aidat","Aylık standart aidat (₺)",600],["isletme_devir","İşletme açılış devri (₺)",0],["demirbas_devir","Demirbaş açılış devri (₺)",0]]){const v=prompt(ad,b[k]??d);if(v===null)return;o[k]=num(v);if(isNaN(o[k]))return alert("Geçersiz sayı")}run(async()=>{await upsert("yil_ayarlari","bina_id,yil",o);await load()})};
+const yeniBina0=yeniBina;
+yeniBina=function(){const p=window.prompt;window.prompt=(m,d)=>p.call(window,m,m=="Daire sayısı"?20:d);try{yeniBina0()}finally{window.prompt=p}};
+cikis=function(){run(async()=>{await logYaz("UYGULAMA","Çıkış","Uygulama kapatılıyor (Güvenli Çıkış Butonu)");let s="";try{await yedek();s="Yerel SQLite backup alındı."}catch(e){s="Yerel backup alınamadı: "+e.message}document.body.innerHTML=`<h3 style="padding:20px">Ana veritabanı: Supabase<br>${esc(s)}<br>Uygulamayı kapatabilirsiniz.</h3>`})};
+const SIRA=["islem_loglari","aidatlar","sabit_tahsilat","rutin_giderler","sabit_gelirler","hareketler","sabit_harcamalar","yil_ayarlari","sabit_kasa_ayar","sabit_gider_kalemleri","sabit_gelir_kalemleri","daireler","binalar"];
+const onay=m=>m.every((x,i)=>confirm(`UYARI ${i+1}/${m.length}\n\n${x}`));
+async function bosalt(t,f){await api0(t,"?"+f,"DELETE",undefined,"return=minimal");if((await api0(t,"?"+f+"&limit=1")).length)throw Error(t+" silinemedi (yetki/RLS). İşlem durduruldu.")}
+async function hepsiniSil(){for(const t of SIRA)await bosalt(t,(t=="binalar"||t=="islem_loglari"?"id":"bina_id")+"=not.is.null")}
+function dbSil(){if(onay(["Supabase'deki TÜM veriler silinecek. Exe de aynı verileri kullanıyor.","Tüm binalar, daireler, ödemeler, hareketler ve loglar silinecek.","SON ONAY: Silinsin mi? Önce yedek alınacak."]))run(async()=>{await yedek();await hepsiniSil();bid=undefined;D={};await load();alert("Veritabanı tamamen silindi.")})}
+function yilSil(){const y=yil;if(onay([`${y} yılının TÜM BİNALARDAKİ aidat, tahsilat, gider, gelir, hareket, harcama ve yıl ayarları silinecek. Binalar ve loglar kalır.`,`SON ONAY: ${y} yılı silinsin mi? Önce yedek alınacak.`]))run(async()=>{await yedek();for(const t of SIRA.slice(1,9))await bosalt(t,"yil=eq."+y);await logYaz("SİL","Veritabanı",`${y} yılı verileri temizlendi`);await load();alert(y+" yılı temizlendi.")})}
+async function geriYukle(dosya){
+ if(!window.initSqlJs)await new Promise((ok,no)=>{const s=document.createElement("script");s.src=CDN+"sql-wasm.js";s.onload=ok;s.onerror=()=>no(Error("SQLite kütüphanesi indirilemedi"));document.head.append(s)});
+ const SQL=await initSqlJs({locateFile:f=>CDN+f}),db=new SQL.Database(new Uint8Array(await dosya.arrayBuffer())),veri={};
+ for(const t of SIRA){const s=db.prepare("SELECT * FROM "+t),a=[];while(s.step())a.push(s.getAsObject());s.free();veri[t]=a}db.close();
+ if(!veri.binalar.length)throw Error("Yedekte bina yok, geri yükleme yapılmadı.");
+ if(!onay([`${dosya.name} geri yüklenecek (${veri.binalar.length} bina). Önce veritabanındaki HER ŞEY silinecek.`,"SON ONAY: Mevcut veriler silinip yedek yüklensin mi?"]))return;
+ await yedek();await hepsiniSil();const yeni={};
+ const hazir=a=>{const bos=Object.keys(a[0]).filter(k=>a.every(r=>r[k]==null));return a.map(r=>{const o={...r};bos.forEach(k=>delete o[k]);delete o.id;return o})};
+ for(const b of veri.binalar){const[n2]=await api0("binalar","","POST",hazir([b])[0]);yeni[b.id]=n2.id}
+ for(const t of [...SIRA].reverse().slice(1)){const a=veri[t].map(r=>({...r,bina_id:yeni[r.bina_id]??null}));for(let i=0;i<a.length;i+=500)await api0(t,"","POST",hazir(a.slice(i,i+500)),"return=minimal")}
+ bid=undefined;await load();alert("Geri yükleme tamamlandı. Açık olan exe'yi kapatıp yeniden açın.")}
+function dbIslem(){$("#m").innerHTML=cer("VERİTABANI İŞLEMLERİ","#b91c1c",`<p>Bu işlemler Supabase'i değiştirir; exe de etkilenir.</p><p>Yedekten geri yükle (.db): <input type="file" accept=".db" onchange="const f=this.files[0];this.value='';if(f)run(()=>geriYukle(f))"></p><p><button style="background:#b45309" onclick="yilSil()">${yil} Yılını Temizle</button></p><p><button class="del" onclick="dbSil()">Komple DB Sil</button></p>`);scrollTo(0,0)}
+const dbb=document.createElement("button");dbb.textContent="🗄️ DB İşlemleri";dbb.style.background="#7f1d1d";dbb.onclick=dbIslem;r3.append(dbb);
+const mn0=$("#mn").onchange;$("#mn").onchange=e=>{if(e.target.value=="surum"){e.target.value="";alert(`Apartman Kasa & Muhasebe Takip Sistemi\nVersiyon: mobil (v1.8.6-supabase kaynaklı)\nAna Veritabanı: Supabase (${get("url")})\n${sonYedek}`)}else mn0(e)};
+</script>
 </html>
