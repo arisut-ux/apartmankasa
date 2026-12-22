@@ -22,7 +22,7 @@ const GID=["Elektrik 1","Elektrik 2","Temizlik","Su","Asansör Bakım"],GEL=["Ki
 let B=[],bid,yil=new Date().getFullYear(),tab=0,D={};
 const $=s=>document.querySelector(s),get=k=>localStorage.getItem(k)||"";
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
-const tl=n=>(+n||0).toLocaleString("tr-TR",{minimumFractionDigits:2})+" ₺";
+let tl=n=>(+n||0).toLocaleString("tr-TR",{minimumFractionDigits:2})+" ₺";
 const top_=a=>a.reduce((s,r)=>s+(+r.tutar||0),0);
 const now=()=>new Date().toLocaleString("sv-SE");
 async function api(t,q="",method="GET",body,pref="return=representation"){
@@ -60,7 +60,7 @@ function hucre(t,ay,j){if(!acik())return;const d=t=="aidatlar"||t=="sabit_tahsil
  run(async()=>{await upsert(t,"bina_id,yil,"+(d?"daire_no,ay":"ay,kategori"),{bina_id:bid,yil,ay,[key]:c,tutar,[d?"odeme_tarihi":"tarih"]:now()});await load()})}
 const form=(t,f)=>`<form class="f" onsubmit="ekle(event,'${t}')">${f}<input type="datetime-local" step="1" name="tarih"><input name="kategori" list="kat" placeholder="Kategori"><input name="aciklama" placeholder="Açıklama"><input name="tutar" inputmode="decimal" placeholder="Tutar" required><button>Ekle</button></form>`;
 const sel=(a,l)=>`<select name="${a}">${l.map(x=>"<option>"+x).join("")}</select>`;
-const liste=(t,ad)=>table(["Tarih","Kayıt","Açıklama","Tutar",""],D[t].map(r=>[esc(r.tarih),esc(ad(r)),esc(r.aciklama),tl(r.tutar),`<button class="del" onclick="sil('${t}',${+r.id})">Sil</button>`]));
+let liste=(t,ad)=>table(["Tarih","Kayıt","Açıklama","Tutar",""],D[t].map(r=>[esc(r.tarih),esc(ad(r)),esc(r.aciklama),tl(r.tutar),`<button class="del" onclick="sil('${t}',${+r.id})">Sil</button>`]));
 function ekle(e,t){e.preventDefault();if(!acik())return;const o=Object.fromEntries(new FormData(e.target));o.tutar=+o.tutar.replace(",",".");if(!(o.tutar>0))return alert("Geçerli pozitif tutar girin.");
  o.kategori=o.kategori||(t=="hareketler"?"Diğer":"Sabit Masraf");run(async()=>{await api(t,"","POST",{...o,bina_id:bid,yil,tarih:o.tarih?o.tarih.replace("T"," "):now()});await load()})}
 function sil(t,id){if(acik()&&confirm("Kayıt silinsin mi?"))run(async()=>{await api(t,"?id=eq."+id,"DELETE");await load()})}
