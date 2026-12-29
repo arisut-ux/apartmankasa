@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Apartman Kasa">
-<meta name="app-version" content="1.99">
+<meta name="app-version" content="2.00">
 <title>Apartman Kasa</title>
 <style>
 :root{
@@ -153,6 +153,7 @@ th{
 }
 td{border:1px solid rgba(34,48,77,.7);padding:8px 10px;font-size:13px;white-space:nowrap;text-align:right;color:#dce6f5}
 td:first-child{position:sticky;left:0;z-index:1;background:#0f172a;text-align:left;font-weight:700;color:#f8fafc}
+table.son-tbl td:first-child{position:static;left:auto;z-index:auto;background:transparent}
 tr:hover td{background:rgba(56,189,248,.08)}
 .bar-wrap{background:#182238;border-radius:999px;height:12px;overflow:hidden;border:1px solid var(--line);margin:3px 0 10px}
 .bar-fill{height:100%;border-radius:999px;box-shadow:0 0 12px rgba(56,189,248,.35)}
@@ -263,7 +264,7 @@ const SIL_SIRA=[
 ];
 const CDN="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/";
 
-let B=[],bid,yil=new Date().getFullYear(),tab=0,D={},hizli=false,pasta=false,lt="TÜMÜ",la="",sonYedek="Henüz alınmadı",lastPing="-",sonSilmeRaporu="";
+let B=[],bid,yil=new Date().getFullYear(),tab=0,D={},hizli=false,pasta=false,lt="TÜMÜ",la="",sonYedek="Henüz alınmadı",lastPing="-",sonVeriGirisi=localStorage.getItem("sonVeriGirisi")||"Henüz yok",sonSilmeRaporu="";
 const $=s=>document.querySelector(s),get=k=>localStorage.getItem(k)||"";
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>"&#"+c.charCodeAt(0)+";");
 const tl=v=>(+v||0).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2})+" ₺";
@@ -271,6 +272,7 @@ const num=v=>+String(v??"").replace(/\s+/g,"").replace(",",".");
 const top_=a=>a.reduce((s,r)=>s+(+r.tutar||0),0);
 const now=()=>new Date().toLocaleString("sv-SE");
 const nowLocalInput=()=>now().replace(" ","T");
+const fmtTarihSaat=()=>now().replace(/^(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d).*/,"$3.$2.$1 $4");
 const trh=s=>String(s||"").replace(/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d:\d\d).*/,"$3.$2.$1 $4");
 const indirDosya=(ad,veri,tip)=>{
   const url=URL.createObjectURL(new Blob([veri],{type:tip}));
@@ -295,6 +297,10 @@ async function api(t,q="",method="GET",body,pref="return=representation"){
     const x=await r.text();
     if(!r.ok)throw Error(`${t} (HTTP ${r.status}): ${x}`);
     lastPing=new Date().toLocaleTimeString("tr-TR");
+    if(method!=="GET"&&t!=="islem_loglari"){
+      sonVeriGirisi=fmtTarihSaat();
+      localStorage.setItem("sonVeriGirisi",sonVeriGirisi);
+    }
     setDur(true,lastPing);
     return x?JSON.parse(x):[];
   }catch(e){
@@ -314,7 +320,7 @@ function modal(title,fields,onSubmit,extraBtns=[],topTools=[]){
   root.innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><form class="modal" id="mf">
     <div style="font-weight:800;font-size:15px;color:#fff">${esc(title)}</div>
     ${topTools.length?`<div class="modal-tools">${topTools.map((b,i)=>`<button type="button" class="${b.cls||"ghost"}" data-tb="${i}">${esc(b.label)}</button>`).join("")}</div>`:""}
-    ${fields.map(f=>`<label>${esc(f.label)}<input name="${f.name}" type="${f.type||"text"}" ${f.step?`step="${f.step}"`:""} value="${esc(f.value??"")}" ${f.placeholder?`placeholder="${esc(f.placeholder)}"`:""} ${f.required?"required":""} ${f.readonly?"readonly":""}></label>`).join("")}
+    ${fields.map(f=>`<label>${esc(f.label)}<input name="${f.name}" type="${f.type||"text"}" ${f.step?`step="${f.step}"`:""} value="${esc(f.value??"")}" ${f.placeholder?`placeholder="${f.placeholder)}"`:""} ${f.required?"required":""} ${f.readonly?"readonly":""}></label>`).join("")}
     <div class="modal-note" id="mnote"></div>
     <div class="modal-act">
       <button type="button" class="ghost" onclick="closeModal()">İptal</button>
@@ -508,7 +514,7 @@ function son(){
   (D.sabit_gelirler||[]).filter(r=>+r.tutar>0).forEach(r=>s.push([1,r.tarih,"SABİT GELİR","GELİR",r.kategori,AY[r.ay-1],+r.tutar]));
   (D.hareketler||[]).forEach(r=>s.push([0,r.tarih,"ANA KASA",r.hareket_tipi,r.kategori,r.aciklama,+r.tutar]));
   s.sort((a,b)=>b[0]-a[0]||String(b[1]).localeCompare(String(a[1])));
-  return `<table><tr><th>Tarih</th><th>Kasa</th><th>Tür</th><th>Kategori</th><th>Açıklama</th><th>Tutar</th></tr>`+
+  return `<table class="son-tbl"><tr><th>Tarih</th><th>Kasa</th><th>Tür</th><th>Kategori</th><th>Açıklama</th><th>Tutar</th></tr>`+
     s.slice(0,50).map(r=>`<tr><td>${trh(r[1])}</td><td>${r[2]}</td><td><span class="badge ${r[3]=="GELIR"||r[3]=="GELİR"?"badge-gelir":"badge-gider"}">${r[3]=="GELIR"?"GELİR":r[3]=="GIDER"?"GİDER":r[3]}</span></td><td>${esc(r[4])}</td><td>${esc(r[5])}</td><td><b>${tl(r[6])}</b></td></tr>`).join("")+`</table>`;
 }
 
@@ -1055,8 +1061,8 @@ async function yillar(){
 }
 
 const durum=()=>api("binalar","?select=id&limit=1")
-  .then(()=>alert(`Supabase bağlantısı aktif.\nSon kontrol: ${lastPing}\nOtomatik ping aralığı: 15 saniye`))
-  .catch(e=>alert(`Bağlantı yok (${lastPing}):\n${e.message}`));
+  .then(()=>alert(`Supabase bağlantısı aktif.\nSon kontrol: ${lastPing}\nOtomatik ping aralığı: 15 saniye\nSon veri girişi: ${sonVeriGirisi}`))
+  .catch(e=>alert(`Bağlantı yok (${lastPing}):\nSon veri girişi: ${sonVeriGirisi}\n${e.message}`));
 
 async function cikis(){
   await logYaz("UYGULAMA","Çıkış","Web arayüzünden güvenli çıkış yapıldı");
