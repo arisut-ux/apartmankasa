@@ -236,7 +236,7 @@ tr:hover td{background:rgba(56,189,248,.08)}
 <div id="modalRoot"></div>
 
 <script>
-const APP_VERSION=document.querySelector('meta[name="app-version"]')?.content?.trim()||"unknown";
+const APP_VERSION=document.querySelector('meta[name="app-version"]')?.content?.trim()||"2.00";
 const AY="Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık".split(" ");
 const TABS=["Kasa Özeti","Aidat Çizelgesi","Aylık Sabit Gider","Aylık Sabit Gelir","Diğer Gelir/Gider","Sabit Masraf Kasası","Raporlar & Dışa Aktar","İşlem Logları"];
 const GID=["Elektrik 1","Elektrik 2","Temizlik","Su","Asansör Bakım"];
@@ -320,7 +320,7 @@ function modal(title,fields,onSubmit,extraBtns=[],topTools=[]){
   root.innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><form class="modal" id="mf">
     <div style="font-weight:800;font-size:15px;color:#fff">${esc(title)}</div>
     ${topTools.length?`<div class="modal-tools">${topTools.map((b,i)=>`<button type="button" class="${b.cls||"ghost"}" data-tb="${i}">${esc(b.label)}</button>`).join("")}</div>`:""}
-    ${fields.map(f=>`<label>${esc(f.label)}<input name="${f.name}" type="${f.type||"text"}" ${f.step?`step="${f.step}"`:""} value="${esc(f.value??"")}" ${f.placeholder?`placeholder="${f.placeholder)}"`:""} ${f.required?"required":""} ${f.readonly?"readonly":""}></label>`).join("")}
+    ${fields.map(f=>`<label>${esc(f.label)}<input name="${f.name}" type="${f.type||"text"}" ${f.step?`step="${f.step}"`:""} value="${esc(f.value??"")}" ${f.placeholder?`placeholder="${f.placeholder}"`:""} ${f.required?"required":""} ${f.readonly?"readonly":""}></label>`).join("")}
     <div class="modal-note" id="mnote"></div>
     <div class="modal-act">
       <button type="button" class="ghost" onclick="closeModal()">İptal</button>
@@ -496,13 +496,16 @@ function draw(){
     ${pasta?pastaG(o):barG(o)}
     <pre style="white-space:pre-wrap;background:#090e1c;border:1px solid var(--line);padding:12px;border-radius:12px;margin-top:12px">${esc(raporMetin())}</pre></div></div>`;
 
-  if(tab==7) m.innerHTML=`<div class="fr" style="--k:#38bdf8"><h3>İşlem Logları</h3><div class="b">
-    <div class="r" style="margin-bottom:10px">
-      <select onchange="lt=this.value;logYukle()">${["TÜMÜ","EKLE","GÜNCELLE","SİL","AYAR","DEVİR","GEÇİŞ","YEDEK"].map(x=>`<option ${x==lt?"selected":""}>${x}</option>`).join("")}</select>
-      <input value="${esc(la)}" placeholder="Loglarda ara..." oninput="la=this.value;logYukle()">
-      <button class="ghost" onclick="logYukle()">Yenile</button>
-      <button class="teal" onclick="logTxtIndir()">.txt Log İndir</button>
-    </div><div id="lg">Yükleniyor...</div></div></div>`,logYukle();
+  if(tab==7){
+    m.innerHTML=`<div class="fr" style="--k:#38bdf8"><h3>İşlem Logları</h3><div class="b">
+      <div class="r" style="margin-bottom:10px">
+        <select onchange="lt=this.value;logYukle()">${["TÜMÜ","EKLE","GÜNCELLE","SİL","AYAR","DEVİR","GEÇİŞ","YEDEK"].map(x=>`<option ${x==lt?"selected":""}>${x}</option>`).join("")}</select>
+        <input value="${esc(la)}" placeholder="Loglarda ara..." oninput="la=this.value;logYukle()">
+        <button class="ghost" onclick="logYukle()">Yenile</button>
+        <button class="teal" onclick="logTxtIndir()">.txt Log İndir</button>
+      </div><div id="lg">Yükleniyor...</div></div></div>`;
+    logYukle();
+  }
 }
 
 function son(){
