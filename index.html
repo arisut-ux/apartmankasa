@@ -5,108 +5,118 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Apartman Kasa">
-<meta name="app-version" content="2.00">
+<meta name="app-version" content="2.01">
 <title>Apartman Kasa</title>
 <style>
 :root{
-  --bg:#050811;--panel:#0d1322;--panel2:#121a2f;--line:#22304d;--line-hi:#38bdf8;
-  --txt:#e6edf7;--muted:#8fa3bf;--accent:#38bdf8;--ok:#10b981;--err:#ef4444;
+  --bg:#060a14;--panel:#0e1628;--panel2:#152038;--line:#33486e;--line-hi:#38bdf8;
+  --txt:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;--ok:#10b981;--err:#ef4444;
   --warn:#f59e0b;--pur:#8b5cf6;--teal:#14b8a6;
-  --sh:0 12px 30px rgba(0,0,0,.55),0 0 0 1px rgba(148,163,184,.08) inset;
-  --glow:0 0 18px rgba(56,189,248,.18);
+  --sh:0 14px 32px rgba(0,0,0,.68),0 0 0 1px rgba(148,163,184,.12) inset;
 }
 *{box-sizing:border-box}
 body{
-  margin:0;background:radial-gradient(1200px 600px at 15% -10%,rgba(56,189,248,.12),transparent 60%),
-  radial-gradient(900px 500px at 90% 0%,rgba(139,92,246,.12),transparent 55%),var(--bg);
+  margin:0;
+  background:
+    radial-gradient(1100px 520px at 12% -8%,rgba(56,189,248,.14),transparent 60%),
+    radial-gradient(900px 480px at 92% 0%,rgba(139,92,246,.14),transparent 55%),
+    var(--bg);
   color:var(--txt);font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;min-height:100vh
 }
 header{
-  position:sticky;top:0;z-index:20;background:rgba(9,13,22,.94);backdrop-filter:blur(12px);
-  border-bottom:1px solid var(--line);box-shadow:0 10px 28px rgba(0,0,0,.65);padding:10px 12px;
-  display:flex;flex-direction:column;gap:8px
+  position:sticky;top:0;z-index:20;background:rgba(8,13,24,.96);backdrop-filter:blur(12px);
+  border-bottom:2px solid #2b3f63;box-shadow:0 12px 30px rgba(0,0,0,.75);padding:10px 12px;
+  display:flex;flex-direction:column;gap:9px
 }
-.r{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.r{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
 .top-bar{
   display:grid;grid-template-columns:minmax(0,1.6fr) minmax(88px,.55fr) auto;gap:8px;align-items:center
 }
 .top-bar select{width:100%}
 #dur{
-  padding:8px 11px;border-radius:999px;font-size:12px;font-weight:700;
-  background:rgba(16,185,129,.16);color:#6ee7b7;border:1px solid rgba(16,185,129,.45);
-  cursor:pointer;box-shadow:0 0 14px rgba(16,185,129,.2);white-space:nowrap
+  padding:8px 11px;border-radius:999px;font-size:12px;font-weight:800;
+  background:rgba(16,185,129,.18);color:#6ee7b7;border:2px solid rgba(16,185,129,.55);
+  cursor:pointer;box-shadow:0 0 14px rgba(16,185,129,.22);white-space:nowrap
 }
-#dur.off{background:rgba(239,68,68,.18);color:#fca5a5;border-color:rgba(239,68,68,.5);box-shadow:0 0 14px rgba(239,68,68,.22)}
+#dur.off{background:rgba(239,68,68,.2);color:#fca5a5;border-color:rgba(239,68,68,.6);box-shadow:0 0 14px rgba(239,68,68,.25)}
 nav{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px
 }
 button,select,input{
-  font:inherit;border-radius:10px;border:1px solid var(--line);padding:9px 11px;
+  font:inherit;border-radius:10px;border:1.5px solid var(--line);padding:9px 11px;
   background:var(--panel2);color:var(--txt);outline:none;transition:.15s ease;min-width:0
 }
-input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,.18)}
-input[readonly]{opacity:.78;background:#0a0f1d;color:#7dd3fc;font-weight:700}
+input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(56,189,248,.2)}
+input[readonly]{opacity:.8;background:#0a0f1d;color:#7dd3fc;font-weight:700}
 button{
-  background:linear-gradient(180deg,#2563eb,#1d4ed8);border:1px solid rgba(147,197,253,.3);
+  background:linear-gradient(180deg,#2563eb,#1d4ed8);border:1.5px solid rgba(147,197,253,.4);
   color:#fff;font-weight:700;cursor:pointer;white-space:nowrap;
-  box-shadow:0 4px 14px rgba(29,78,216,.35),0 1px 0 rgba(255,255,255,.15) inset
+  box-shadow:0 4px 14px rgba(29,78,216,.38),0 1px 0 rgba(255,255,255,.16) inset
 }
 button:hover{transform:translateY(-1px);filter:brightness(1.08)}
 button:active{transform:translateY(0)}
 nav button{
-  background:var(--panel);border-color:var(--line);color:var(--muted);box-shadow:none;
+  background:#111a2e;border:1.5px solid #2c3f63;color:#cbd5e1;box-shadow:0 2px 6px rgba(0,0,0,.35);
   white-space:normal;line-height:1.25;padding:8px 8px;font-size:12px;text-align:center;
   display:flex;align-items:center;justify-content:center;min-height:42px
 }
 nav button.on{
   background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border-color:#7dd3fc;
-  box-shadow:0 0 16px rgba(56,189,248,.35)
+  box-shadow:0 0 18px rgba(56,189,248,.4)
 }
-.ok{background:linear-gradient(180deg,#16a34a,#15803d);border-color:rgba(134,239,172,.35)}
-.warn{background:linear-gradient(180deg,#d97706,#b45309);border-color:rgba(253,230,138,.35)}
-.del{background:linear-gradient(180deg,#dc2626,#991b1b);border-color:rgba(252,165,165,.35)}
-.teal{background:linear-gradient(180deg,#0d9488,#0f766e);border-color:rgba(94,234,212,.35)}
+.ok{background:linear-gradient(180deg,#16a34a,#15803d);border-color:rgba(134,239,172,.45)}
+.warn{background:linear-gradient(180deg,#d97706,#b45309);border-color:rgba(253,230,138,.45)}
+.del{background:linear-gradient(180deg,#dc2626,#991b1b);border-color:rgba(252,165,165,.45)}
+.teal{background:linear-gradient(180deg,#0d9488,#0f766e);border-color:rgba(94,234,212,.45)}
 .pur{
   background:linear-gradient(180deg,#8b5cf6,#6d28d9);border-color:rgba(221,214,254,.65);
   box-shadow:0 0 18px rgba(139,92,246,.45)
 }
-.ghost{background:var(--panel2);border-color:var(--line);color:var(--txt);box-shadow:none}
+.ghost{background:#152038;border-color:#354b73;color:#f1f5f9;box-shadow:0 2px 6px rgba(0,0,0,.3)}
 
-main{padding:12px;max-width:1600px;margin:0 auto}
+main{padding:14px 12px;max-width:1600px;margin:0 auto;display:grid;gap:16px}
+
+/* Belirgin, ayrışık ana çerçeve tasarımı */
 .fr{
-  background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--k,var(--accent));
-  border-radius:14px;box-shadow:var(--sh);margin-bottom:14px;overflow:hidden
+  background:linear-gradient(180deg,#10192e,#0b1222);
+  border:2px solid #2e4369;
+  border-top:4px solid var(--k,var(--accent));
+  border-radius:16px;
+  box-shadow:0 16px 34px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.05) inset;
+  overflow:hidden
 }
 .fr>h3{
-  margin:0;padding:10px 14px;font-size:13px;letter-spacing:.4px;text-transform:uppercase;
-  background:linear-gradient(90deg,rgba(255,255,255,.04),transparent);border-bottom:1px solid var(--line);
-  color:#f1f5f9
+  margin:0;padding:11px 14px;font-size:12.5px;font-weight:900;letter-spacing:.45px;text-transform:uppercase;
+  background:linear-gradient(90deg,rgba(255,255,255,.07),rgba(255,255,255,.02));
+  border-bottom:2px solid #263959;
+  color:#f8fafc;display:flex;align-items:center;justify-content:space-between;gap:8px
 }
-.fr>.b{padding:14px}
+.fr>.b{padding:14px;background:rgba(7,11,21,.45)}
+
 .g{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:stretch
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:stretch
 }
 .g.kasa-4{grid-template-columns:1.45fr 1fr 1fr 1fr}
 .c{
-  position:relative;border-radius:12px;padding:12px 14px;color:#fff;
-  border:1px solid rgba(255,255,255,.14);
-  box-shadow:0 10px 24px rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.2) inset;
-  font-size:11px;font-weight:700;letter-spacing:.3px;
-  display:flex;flex-direction:column;justify-content:space-between;min-height:84px
+  position:relative;border-radius:13px;padding:13px 14px;color:#fff;
+  border:2px solid rgba(255,255,255,.24);
+  box-shadow:0 10px 24px rgba(0,0,0,.55),0 1px 0 rgba(255,255,255,.22) inset;
+  font-size:11px;font-weight:800;letter-spacing:.35px;
+  display:flex;flex-direction:column;justify-content:space-between;min-height:86px
 }
-.c span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.c b{display:block;margin-top:6px;font-size:19px;letter-spacing:-.2px;font-weight:800}
+.c span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.95}
+.c b{display:block;margin-top:6px;font-size:19px;letter-spacing:-.2px;font-weight:900}
 .c.bakiye{
-  border:2px solid rgba(255,255,255,.72);
-  box-shadow:0 12px 28px rgba(0,0,0,.62),0 0 22px rgba(255,255,255,.16)
+  border:2.5px solid rgba(255,255,255,.85);
+  box-shadow:0 14px 30px rgba(0,0,0,.68),0 0 24px rgba(255,255,255,.18)
 }
 .c.bakiye span{font-size:12px;font-weight:900;letter-spacing:.5px;text-transform:uppercase}
 .c.bakiye b{font-size:22px;font-weight:900}
 
 .f{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;
-  margin-bottom:14px;padding:14px;border-radius:12px;
-  background:#0a0f1d;border:1px solid var(--line)
+  margin-bottom:14px;padding:14px;border-radius:13px;
+  background:#0a101f;border:2px solid #2b3f63;box-shadow:inset 0 2px 8px rgba(0,0,0,.45)
 }
 .fld{display:flex;flex-direction:column;gap:5px;min-width:0}
 .fld>span{font-size:11px;font-weight:800;letter-spacing:.35px;text-transform:uppercase;color:#93c5fd}
@@ -117,8 +127,8 @@ main{padding:12px;max-width:1600px;margin:0 auto}
   display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;
   font-size:11px;font-weight:800;letter-spacing:.25px
 }
-.badge-gelir{background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(16,185,129,.45)}
-.badge-gider{background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.45)}
+.badge-gelir{background:rgba(16,185,129,.2);color:#6ee7b7;border:1px solid rgba(16,185,129,.5)}
+.badge-gider{background:rgba(239,68,68,.2);color:#fca5a5;border:1px solid rgba(239,68,68,.5)}
 
 @media (max-width:860px){
   .top-bar{grid-template-columns:minmax(0,1.25fr) minmax(84px,.55fr) auto;gap:6px}
@@ -129,7 +139,7 @@ main{padding:12px;max-width:1600px;margin:0 auto}
   .f{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}
 }
 @media (max-width:600px){
-  main{padding:10px}
+  main{padding:11px 9px;gap:14px}
   .fr>.b{padding:11px}
   .top-bar{grid-template-columns:minmax(0,1fr) 82px auto;gap:5px}
   #dur{padding:8px 8px;font-size:11px}
@@ -142,28 +152,46 @@ main{padding:12px;max-width:1600px;margin:0 auto}
   td .ghost,td .del{padding:6px 8px;font-size:12px}
 }
 .w{
-  overflow:auto;max-height:62vh;border-radius:12px;border:1px solid var(--line);
-  background:#0a0f1d;box-shadow:inset 0 0 0 1px rgba(255,255,255,.03);
+  overflow:auto;max-height:62vh;border-radius:12px;border:2px solid #2b3f63;
+  background:#090f1d;box-shadow:inset 0 0 0 1px rgba(255,255,255,.04);
   -webkit-overflow-scrolling:touch
 }
 table{border-collapse:collapse;width:100%}
 th{
-  position:sticky;top:0;z-index:2;background:#141e36;color:#cbd5e1;
-  border:1px solid var(--line);padding:9px 10px;font-size:12px;cursor:pointer;white-space:nowrap
+  position:sticky;top:0;z-index:2;background:#16223d;color:#e2e8f0;
+  border:1px solid #2d4268;padding:9px 10px;font-size:12px;cursor:pointer;white-space:nowrap
 }
-td{border:1px solid rgba(34,48,77,.7);padding:8px 10px;font-size:13px;white-space:nowrap;text-align:right;color:#dce6f5}
-td:first-child{position:sticky;left:0;z-index:1;background:#0f172a;text-align:left;font-weight:700;color:#f8fafc}
+td{border:1px solid #223352;padding:8px 10px;font-size:13px;white-space:nowrap;text-align:right;color:#e2e8f0}
+td:first-child{position:sticky;left:0;z-index:1;background:#0f182d;text-align:left;font-weight:700;color:#f8fafc}
 table.son-tbl td:first-child{position:static;left:auto;z-index:auto;background:transparent}
-tr:hover td{background:rgba(56,189,248,.08)}
+tr:hover td{background:rgba(56,189,248,.1)}
+
+/* Daraltılmış aidat & sabit tahsilat matrisi + çift satır daire başlıkları */
+table.matris-dar th{
+  padding:5px 4px;font-size:11px;line-height:1.15;white-space:normal;
+  min-width:56px;max-width:66px;text-align:center;vertical-align:middle
+}
+table.matris-dar th:first-child{
+  position:sticky;left:0;z-index:3;min-width:64px;max-width:74px;text-align:left;padding-left:7px
+}
+table.matris-dar th:last-child{min-width:68px;max-width:78px}
+table.matris-dar th .d-no{display:block;font-weight:900;color:#7dd3fc;font-size:11.5px}
+table.matris-dar th .d-ad{
+  display:block;font-weight:600;color:#cbd5e1;font-size:9.5px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:58px;margin:1px auto 0
+}
+table.matris-dar td{padding:6px 5px;font-size:12px}
+table.matris-dar td:first-child{padding:6px 7px;font-size:12px}
+
 .bar-wrap{background:#182238;border-radius:999px;height:12px;overflow:hidden;border:1px solid var(--line);margin:3px 0 10px}
 .bar-fill{height:100%;border-radius:999px;box-shadow:0 0 12px rgba(56,189,248,.35)}
 .modal-bg{
-  position:fixed;inset:0;background:rgba(2,6,23,.78);backdrop-filter:blur(6px);
+  position:fixed;inset:0;background:rgba(2,6,23,.8);backdrop-filter:blur(6px);
   display:flex;align-items:center;justify-content:center;z-index:50;padding:16px
 }
 .modal{
-  width:min(520px,100%);background:var(--panel);border:1px solid var(--line-hi);
-  border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.75);padding:18px;display:grid;gap:10px;
+  width:min(520px,100%);background:var(--panel);border:2px solid var(--line-hi);
+  border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.8);padding:18px;display:grid;gap:10px;
   max-height:90vh;overflow:auto
 }
 .modal label{display:grid;gap:4px;font-size:12px;color:var(--muted);font-weight:700}
@@ -204,15 +232,6 @@ tr:hover td{background:rgba(56,189,248,.08)}
 </style>
 </head>
 <body>
-<datalist id="kat">
-  <option>Bakım / Onarım</option><option>Asansör / Denetim</option><option>Bahçe / Temizlik Malz.</option>
-  <option>Elektrik / Aydınlatma</option><option>Su / Tesisat</option>
-  <option>Ek Gelir / Destek</option><option>Diğer</option>
-</datalist>
-<datalist id="shkat">
-  <option>Makine / Ekipman</option><option>Ürün / Malzeme</option><option>Güvenlik / Kamera / Alarm</option>
-  <option>Çevre / Bahçe / Altyapı</option><option>Sabit Masraf</option>
-</datalist>
 
 <header>
   <div class="top-bar">
@@ -236,11 +255,27 @@ tr:hover td{background:rgba(56,189,248,.08)}
 <div id="modalRoot"></div>
 
 <script>
-const APP_VERSION=document.querySelector('meta[name="app-version"]')?.content?.trim()||"2.00";
+const APP_VERSION=document.querySelector('meta[name="app-version"]')?.content?.trim()||"2.01";
 const AY="Ocak Şubat Mart Nisan Mayıs Haziran Temmuz Ağustos Eylül Ekim Kasım Aralık".split(" ");
 const TABS=["Kasa Özeti","Aidat Çizelgesi","Aylık Sabit Gider","Aylık Sabit Gelir","Diğer Gelir/Gider","Sabit Masraf Kasası","Raporlar & Dışa Aktar","İşlem Logları"];
 const GID=["Elektrik 1","Elektrik 2","Temizlik","Su","Asansör Bakım"];
 const GEL=["Kira Geliri","Reklam / Ortak Alan","Otopark Geliri","Diğer Sabit Gelir"];
+const HAR_KATEGORILER=[
+  "Bakım / Onarım",
+  "Asansör / Denetim",
+  "Bahçe / Temizlik Malz.",
+  "Elektrik / Aydınlatma",
+  "Su / Tesisat",
+  "Ek Gelir / Destek",
+  "Diğer"
+];
+const SH_KATEGORILER=[
+  "Makine / Ekipman",
+  "Ürün / Malzeme",
+  "Güvenlik / Kamera / Alarm",
+  "Çevre / Bahçe / Altyapı",
+  "Sabit Masraf"
+];
 const TBL={
   binalar:"id INTEGER PRIMARY KEY,ad TEXT UNIQUE,daire_sayisi INTEGER,not_bilgi TEXT",
   daireler:"id INTEGER PRIMARY KEY,bina_id INTEGER,daire_no INTEGER,sakin_adi TEXT",
@@ -320,7 +355,11 @@ function modal(title,fields,onSubmit,extraBtns=[],topTools=[]){
   root.innerHTML=`<div class="modal-bg" onclick="if(event.target===this)closeModal()"><form class="modal" id="mf">
     <div style="font-weight:800;font-size:15px;color:#fff">${esc(title)}</div>
     ${topTools.length?`<div class="modal-tools">${topTools.map((b,i)=>`<button type="button" class="${b.cls||"ghost"}" data-tb="${i}">${esc(b.label)}</button>`).join("")}</div>`:""}
-    ${fields.map(f=>`<label>${esc(f.label)}<input name="${f.name}" type="${f.type||"text"}" ${f.step?`step="${f.step}"`:""} value="${esc(f.value??"")}" ${f.placeholder?`placeholder="${f.placeholder}"`:""} ${f.required?"required":""} ${f.readonly?"readonly":""}></label>`).join("")}
+    ${fields.map(f=>`<label>${esc(f.label)}${
+      f.options
+        ? `<select name="${f.name}" ${f.required?"required":""}>${[...new Set([f.value,...f.options].filter(Boolean))].map(o=>`<option value="${esc(o)}" ${o===f.value?"selected":""}>${esc(o)}</option>`).join("")}</select>`
+        : `<input name="${f.name}" type="${f.type||"text"}" ${f.step?`step="${f.step}"`:""} value="${esc(f.value??"")}" ${f.placeholder?`placeholder="${f.placeholder}"`:""} ${f.required?"required":""} ${f.readonly?"readonly":""}>`
+    }</label>`).join("")}
     <div class="modal-note" id="mnote"></div>
     <div class="modal-act">
       <button type="button" class="ghost" onclick="closeModal()">İptal</button>
@@ -390,10 +429,11 @@ const C_PUR="linear-gradient(135deg,#7c3aed,#4c1d95)";
 const C_TEAL="linear-gradient(135deg,#0d9488,#115e59)";
 const C_NEU="linear-gradient(135deg,#334155,#1e293b)";
 
-function matris(cols,rows,get,fn,para){
+function matris(cols,rows,get,fn,para,dar=false){
   const ct=cols.map(()=>0);let gt=0;
   const f=v=>para?tl(v).replace(" ₺",""):Math.round(v).toLocaleString("tr-TR");
-  return `<div class="w"><table><tr><th>Ay</th>${cols.map(c=>`<th>${esc(c.l)}</th>`).join("")}<th>Aylık Toplam</th></tr>`+
+  const thHtml=c=>c.h?c.h:esc(c.l);
+  return `<div class="w"><table class="${dar?"matris-dar":""}"><tr><th>Ay</th>${cols.map(c=>`<th>${thHtml(c)}</th>`).join("")}<th>Aylık Toplam</th></tr>`+
     rows.map((r,ri)=>{
       let at=0;
       const tds=cols.map((c,ci)=>{
@@ -411,7 +451,16 @@ function draw(){
   $("#bs").innerHTML=B.map(b=>`<option value="${b.id}" ${b.id==bid?"selected":""}>${esc(b.ad)} (${b.daire_sayisi} Daire)</option>`).join("");
   $("#nv").innerHTML=TABS.map((t,i)=>`<button class="${i==tab?"on":""}" onclick="tab=${i};draw()">${t}</button>`).join("");
   const o=ozet(),m=$("#m");
-  const dCols=()=>nolar().map(i=>{const d=(D.daireler||[]).find(x=>x.daire_no==i);return{k:i,l:`D${i}${n()<=16&&d?" "+d.sakin_adi.slice(0,8):""}`}});
+  const dCols=()=>nolar().map(i=>{
+    const d=(D.daireler||[]).find(x=>x.daire_no==i);
+    const ad=(d?.sakin_adi||`Daire ${i}`).trim();
+    const kisaAd=ad.replace(/^Daire\s*\d+\s*[-:]?\s*/i,"")||ad;
+    return{
+      k:i,
+      l:`D${i}`,
+      h:`<span class="d-no">D${i}</span><span class="d-ad">${esc(kisaAd)}</span>`
+    };
+  });
   const kCols=k=>k.map(x=>({k:x,l:x}));
   const gKal=[...new Set([...GID,...(D.sabit_gider_kalemleri||[]).map(x=>x.kalem_adi),...(D.rutin_giderler||[]).map(x=>x.kategori)])];
   const lKal=[...new Set([...GEL,...(D.sabit_gelir_kalemleri||[]).map(x=>x.kalem_adi),...(D.sabit_gelirler||[]).map(x=>x.kategori)])];
@@ -437,7 +486,7 @@ function draw(){
       <button class="${hizli?"ok":"ghost"}" onclick="hizli=!hizli;draw()">${hizli?"✓ Hızlı Öde/İptal Modu Açık":"Hızlı Öde/İptal Modu"}</button>
       <button class="ghost" onclick="sakinModal()">Daire Sakinleri</button>
     </div>
-    ${matris(dCols(),AY,(r,k)=>{const rec=(D.aidatlar||[]).find(x=>x.ay==r+1&&x.daire_no==k);return rec&&rec.tutar!=null?+rec.tutar:null},"aidat",0)}</div></div>`;
+    ${matris(dCols(),AY,(r,k)=>{const rec=(D.aidatlar||[]).find(x=>x.ay==r+1&&x.daire_no==k);return rec&&rec.tutar!=null?+rec.tutar:null},"aidat",0,true)}</div></div>`;
 
   if(tab==2) m.innerHTML=`<div class="fr" style="--k:#ef4444"><h3>Aylık Sabit Gider</h3><div class="b">
     <div class="r" style="margin-bottom:10px"><button class="del" onclick="kalemEkle('sabit_gider_kalemleri')">+ Gider Kalemi</button></div>
@@ -451,7 +500,7 @@ function draw(){
     <form class="f" onsubmit="harEkle(event)">
       <label class="fld"><span>Tür</span><select name="hareket_tipi"><option value="GIDER">GİDER</option><option value="GELIR">GELİR</option></select></label>
       <label class="fld"><span>Tarih / Saat</span><input name="tarih" type="datetime-local" value="${nowLocalInput()}" required></label>
-      <label class="fld"><span>Kategori</span><input name="kategori" list="kat" value="Bakım / Onarım" placeholder="Kategori seçin veya yazın" required></label>
+      <label class="fld"><span>Kategori (7 Seçenek)</span><select name="kategori" required>${HAR_KATEGORILER.map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join("")}</select></label>
       <label class="fld"><span>Açıklama</span><input name="aciklama" placeholder="İşlem detayı..."></label>
       <label class="fld"><span>Tutar (₺)</span><input name="tutar" inputmode="decimal" placeholder="0,00" required></label>
       <div class="f-submit"><button class="ok" type="submit">+ Kayıt Ekle</button></div>
@@ -470,11 +519,11 @@ function draw(){
       <button class="${hizli?"ok":"ghost"}" onclick="hizli=!hizli;draw()">${hizli?"✓ Hızlı Öde/İptal Modu Açık":"Hızlı Öde/İptal Modu"}</button>
       <button class="pur" onclick="sabitAyarModal()">Sabit Masraf Ayarları</button>
     </div>
-    ${matris(dCols(),AY,(r,k)=>{const rec=(D.sabit_tahsilat||[]).find(x=>x.ay==r+1&&x.daire_no==k);return rec&&rec.tutar!=null?+rec.tutar:null},"sab",0)}
+    ${matris(dCols(),AY,(r,k)=>{const rec=(D.sabit_tahsilat||[]).find(x=>x.ay==r+1&&x.daire_no==k);return rec&&rec.tutar!=null?+rec.tutar:null},"sab",0,true)}
     <form class="f" style="margin-top:14px" onsubmit="shEkle(event)">
       <label class="fld"><span>Tarih / Saat</span><input name="tarih" type="datetime-local" value="${nowLocalInput()}" required></label>
       <label class="fld"><span>Kalem / Ürün / Makine</span><input name="kalem_adi" placeholder="Örn: Kamera sistemi, su pompası..." required></label>
-      <label class="fld"><span>Kategori</span><input name="kategori" list="shkat" value="Makine / Ekipman" placeholder="Kategori seçin veya yazın" required></label>
+      <label class="fld"><span>Kategori</span><select name="kategori" required>${SH_KATEGORILER.map(k=>`<option value="${esc(k)}">${esc(k)}</option>`).join("")}</select></label>
       <label class="fld"><span>Açıklama</span><input name="aciklama" placeholder="Harcama detayı..."></label>
       <label class="fld"><span>Tutar (₺)</span><input name="tutar" inputmode="decimal" placeholder="0,00" required></label>
       <div class="f-submit"><button class="ok" type="submit">+ Harcama Ekle</button></div>
@@ -749,7 +798,7 @@ function harDuzenle(id){
   const r=(D.hareketler||[]).find(x=>x.id==id);if(!r)return;
   modal("Diğer Gelir / Gider Düzenle",[
     {name:"tarih",label:"Tarih / Saat",type:"datetime-local",value:String(r.tarih||nowLocalInput()).replace(" ","T").slice(0,16),required:true},
-    {name:"kategori",label:"Kategori",value:r.kategori,required:true},
+    {name:"kategori",label:"Kategori",value:r.kategori,options:HAR_KATEGORILER,required:true},
     {name:"aciklama",label:"Açıklama",value:r.aciklama},
     {name:"tutar",label:"Tutar (₺)",value:r.tutar,required:true}
   ],async fd=>{
@@ -777,7 +826,7 @@ function shDuzenle(id){
   modal("Sabit Harcama Düzenle",[
     {name:"tarih",label:"Tarih / Saat",type:"datetime-local",value:String(r.tarih||nowLocalInput()).replace(" ","T").slice(0,16),required:true},
     {name:"kalem_adi",label:"Kalem / Ürün / Makine",value:r.kalem_adi,required:true},
-    {name:"kategori",label:"Kategori",value:r.kategori,required:true},
+    {name:"kategori",label:"Kategori",value:r.kategori,options:SH_KATEGORILER,required:true},
     {name:"aciklama",label:"Açıklama",value:r.aciklama},
     {name:"tutar",label:"Tutar (₺)",value:r.tutar,required:true}
   ],async fd=>{
